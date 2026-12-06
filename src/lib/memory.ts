@@ -27,11 +27,11 @@ export function needsPractice(p: Progress, now = Date.now(), deck?: string): str
   return [...fading, ...fresh];
 }
 
-/** Average glow of all words, 0..1. */
+/** How well all words are remembered, 0..1: the average glow, with words never practised as 0. */
 export function memoryHealth(p: Progress, now = Date.now()): number {
   const mine = Object.keys(p.words);
   if (!mine.length) return 0;
-  return mine.reduce((s, k) => s + glow(p.srs[k], now), 0) / mine.length;
+  return mine.reduce((s, k) => s + (status(p.srs[k], now) === "new" ? 0 : glow(p.srs[k], now)), 0) / mine.length;
 }
 
 export function counts(p: Progress, now = Date.now()) {

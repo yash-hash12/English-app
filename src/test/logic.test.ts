@@ -5,7 +5,8 @@ import { buildIndex, lemmaOf, search } from "../lib/dict";
 import { chunks, letterTiles } from "../lib/questions";
 import { seeded } from "../lib/random";
 import { LEVEL_SIZE, levelsOf } from "../lib/session";
-import { INTERVALS, grade } from "../lib/srs";
+import { memoryHealth } from "../lib/memory";
+import { INTERVALS, MAX_BOX, grade } from "../lib/srs";
 import { addWords, defaultProgress, getProgress, recordGame, wordKey } from "../lib/store";
 import { markWord, parseMarked } from "../lib/text";
 import { segsOf } from "../games/Spell";
@@ -26,6 +27,15 @@ describe("memory (spaced repetition)", () => {
     const c = grade(b, false, b.due);
     expect(c.box).toBe(1);
     expect(c.wrong).toBe(1);
+  });
+  it("scores memory 0% for words never practised and 100% for fully learned ones", () => {
+    const now = 1_000_000;
+    const words = { cat: { text: "cat", ja: "猫", deck: "main", added: 1 }, dog: { text: "dog", ja: "犬", deck: "main", added: 2 } };
+    const fresh = { ...defaultProgress(), words };
+    expect(memoryHealth(fresh, now)).toBe(0);
+    const learned = { box: MAX_BOX, due: now + 1000, right: 9, wrong: 0 };
+    expect(memoryHealth({ ...fresh, srs: { cat: learned, dog: learned } }, now)).toBe(1);
+    expect(memoryHealth({ ...fresh, srs: { cat: learned } }, now)).toBe(0.5);
   });
 });
 

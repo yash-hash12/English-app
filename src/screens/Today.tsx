@@ -132,7 +132,10 @@ export default function Today() {
           <div className="pointer-events-none absolute -top-16 -left-10 h-48 w-48 rounded-full bg-mint/15 blur-3xl" />
           <div className="relative flex items-center gap-5">
             <Ring value={health}>
-              <div className="text-3xl font-black">{Math.round(health * 100)}</div>
+              <div className="text-3xl font-black">
+                {Math.round(health * 100)}
+                <span className="text-base">%</span>
+              </div>
               <div className="-mt-0.5 text-[10px] font-extrabold tracking-[0.18em] text-mute uppercase">{t("記憶", "memory")}</div>
             </Ring>
             <div className="flex flex-1 flex-col gap-2 text-sm">
