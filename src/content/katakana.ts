@@ -1,0 +1,120 @@
+// Katakana traps: words used in Japanese that look like English but mean something else
+// (or aren't English at all), plus some that really are the same, for contrast.
+
+export interface Trap {
+  id: string;
+  kana: string; // マンション
+  literal: string; // the English word it looks like: "mansion"
+  real: boolean; // true = means the same in English
+  say: string[]; // what English speakers say
+  means: [string, string]; // what `literal` means in English [ja, en]
+  ex: [string, string]; // example using say[0], with Japanese
+}
+
+const NOT_ENGLISH: [string, string] = ["英語では使わない言い方", "not used in English"];
+
+const T = (id: string, kana: string, literal: string, means: [string, string] | null, say: string[], ex: [string, string]): Trap => ({
+  id,
+  kana,
+  literal,
+  real: false,
+  say,
+  means: means ?? NOT_ENGLISH,
+  ex,
+});
+const R = (id: string, kana: string, word: string, ja: string, ex: [string, string]): Trap => ({ id, kana, literal: word, real: true, say: [word], means: [ja, "the same thing"], ex });
+
+export const TRAPS: Trap[] = [
+  T("mansion", "マンション", "mansion", ["大邸宅・豪邸", "a very large, expensive house"], ["apartment", "condo"], ["I live in an apartment.", "私はマンションに住んでいます。"]),
+  T("claim", "クレーム", "claim", ["（権利の）主張・要求", "to say something is true, or ask for what is yours"], ["complaint"], ["The customer made a complaint.", "お客さんがクレームを言った。"]),
+  T("smart", "スマート（体型）", "smart", ["頭がいい・おしゃれな", "clever, or well dressed"], ["slim", "slender"], ["She is tall and slim.", "彼女は背が高くてスマートだ。"]),
+  T("note", "ノート", "note", ["メモ・短い手紙", "a short written message"], ["notebook"], ["I wrote it in my notebook.", "ノートに書いた。"]),
+  T("laptop", "ノートパソコン", "note PC", null, ["laptop"], ["I do my homework on my laptop.", "ノートパソコンで宿題をする。"]),
+  T("sharp", "シャーペン", "sharp pencil", ["とがった鉛筆", "a pencil with a sharp point"], ["mechanical pencil"], ["Can I borrow a mechanical pencil?", "シャーペン貸してくれる？"]),
+  T("stapler", "ホッチキス", "Hotchkiss", ["人の名前（ブランド名）", "a family name"], ["stapler"], ["Do you have a stapler?", "ホッチキスある？"]),
+  T("outlet", "コンセント", "consent", ["同意・許可", "agreement or permission"], ["outlet", "socket"], ["Is there an outlet near the desk?", "机の近くにコンセントある？"]),
+  T("gas", "ガソリンスタンド", "gasoline stand", null, ["gas station"], ["Let's stop at a gas station.", "ガソリンスタンドに寄ろう。"]),
+  T("fries", "フライドポテト", "fried potato", ["（通じるが）揚げたじゃがいも全般", "any fried potato"], ["fries", "French fries"], ["I'll have a burger and fries.", "バーガーとポテトをください。"]),
+  T("wheel", "ハンドル（車）", "handle", ["取っ手・ドアノブ", "the part of a door or bag you hold"], ["steering wheel"], ["Hold the steering wheel with both hands.", "ハンドルを両手で握って。"]),
+  T("bike", "バイク", "bike", ["自転車（も意味する）", "usually a bicycle"], ["motorcycle"], ["He rides a motorcycle to work.", "彼はバイクで通勤している。"]),
+  T("bottle", "ペットボトル", "pet bottle", ["ペット用のボトル？", "sounds like a bottle for pets"], ["plastic bottle"], ["Please recycle plastic bottles.", "ペットボトルはリサイクルしてください。"]),
+  T("cheat", "カンニング", "cunning", ["ずる賢い", "clever at tricking people"], ["cheating"], ["Cheating on a test is wrong.", "テストでカンニングするのはダメだ。"]),
+  T("tension", "テンションが高い", "high tension", ["緊張・張りつめた状態", "stress or nervous feeling"], ["excited", "hyped"], ["Everyone was so excited!", "みんなテンション高かった！"]),
+  T("naive", "ナイーブ", "naive", ["世間知らずな・考えが甘い", "too trusting, lacking experience"], ["sensitive"], ["He is a very sensitive person.", "彼はとてもナイーブな人だ。"]),
+  T("oneonone", "マンツーマン", "man-to-man", ["（スポーツの）マンツーマン守備", "a way of defending in sports"], ["one-on-one"], ["I take one-on-one lessons.", "マンツーマンのレッスンを受けている。"]),
+  T("wakeup", "モーニングコール", "morning call", null, ["wake-up call"], ["Can I get a wake-up call at seven?", "7時にモーニングコールをお願いできますか？"]),
+  T("cards", "トランプ", "trump", ["切り札", "a card that beats the others"], ["cards", "playing cards"], ["Let's play cards.", "トランプしよう。"]),
+  T("stroller", "ベビーカー", "baby car", null, ["stroller"], ["She pushed the stroller.", "彼女はベビーカーを押した。"]),
+  T("keychain", "キーホルダー", "key holder", ["鍵を掛けておく物", "a place to hang keys"], ["key chain", "key ring"], ["I bought a cute key chain.", "かわいいキーホルダーを買った。"]),
+  T("laundromat", "コインランドリー", "coin laundry", null, ["laundromat"], ["I wash my clothes at the laundromat.", "コインランドリーで服を洗う。"]),
+  T("renovate", "リフォーム", "reform", ["（制度などを）改革する", "to change a system to make it better"], ["renovate", "remodel"], ["We renovated our kitchen.", "キッチンをリフォームした。"]),
+  T("parttime", "アルバイト", "Arbeit", ["ドイツ語（英語ではない）", "a German word"], ["part-time job"], ["I have a part-time job at a café.", "カフェでアルバイトしている。"]),
+  T("autograph", "サイン（有名人の）", "sign", ["署名する・標識", "to write your name on a document; a road sign"], ["autograph"], ["Can I have your autograph?", "サインをもらえますか？"]),
+  T("arcade", "ゲームセンター", "game center", null, ["arcade"], ["Let's go to the arcade.", "ゲーセンに行こう。"]),
+  T("coaster", "ジェットコースター", "jet coaster", null, ["roller coaster"], ["The roller coaster was scary!", "ジェットコースター怖かった！"]),
+  T("guard", "ガードマン", "guard man", null, ["security guard"], ["The security guard checked my bag.", "ガードマンにバッグを調べられた。"]),
+  T("dontmind", "ドンマイ", "Don't mind", ["「気にしません・構いません」", "\"I don't object\""], ["Don't worry about it!"], ["Don't worry about it! Next time.", "ドンマイ！次があるよ。"]),
+  T("fight", "ファイト！", "Fight!", ["けんかしろ！", "\"Start fighting!\""], ["You can do it!", "Go for it!"], ["You can do it!", "ファイト！"]),
+  T("microwave", "レンジ", "range", ["（米）コンロ・範囲", "a cooker (US), or a span"], ["microwave"], ["Heat it in the microwave.", "レンジで温めて。"]),
+  T("ac", "クーラー", "cooler", ["保冷ボックス", "a box that keeps drinks cold"], ["air conditioner", "AC"], ["Can you turn on the air conditioner?", "クーラーつけてくれる？"]),
+  T("heater", "ストーブ", "stove", ["（米）ガスコンロ", "a cooker for pots and pans"], ["heater"], ["It's cold. Turn on the heater.", "寒い。ストーブつけて。"]),
+  T("sweatshirt", "トレーナー（服）", "trainer", ["コーチ（英国ではスニーカー）", "a coach (in the UK: sneakers)"], ["sweatshirt"], ["I'm wearing a gray sweatshirt.", "グレーのトレーナーを着ている。"]),
+  T("hoodie", "パーカー", "parka", ["防寒用の厚いコート", "a thick winter coat"], ["hoodie"], ["I love this hoodie.", "このパーカーお気に入り。"]),
+  T("talent", "タレント", "talent", ["才能", "a natural ability"], ["TV personality", "celebrity"], ["She is a famous TV personality.", "彼女は有名なタレントだ。"]),
+  T("veteran", "ベテラン", "veteran", ["退役軍人（の意味が多い）", "usually someone who was a soldier"], ["experienced", "expert"], ["He is an experienced teacher.", "彼はベテランの先生だ。"]),
+  T("mypace", "マイペース", "my pace", null, ["at my own pace"], ["I study at my own pace.", "マイペースで勉強している。"]),
+  T("guesthouse", "ペンション", "pension", ["年金", "money you get after you retire"], ["guesthouse", "B&B"], ["We stayed at a small guesthouse.", "小さなペンションに泊まった。"]),
+  T("buffet", "バイキング（食べ放題）", "Viking", ["北欧の海賊", "a Scandinavian sea warrior"], ["buffet"], ["The hotel has a breakfast buffet.", "ホテルに朝食バイキングがある。"]),
+  T("sticker", "シール", "seal", ["封印・アザラシ", "a stamp to close something; a sea animal"], ["sticker"], ["My little sister loves stickers.", "妹はシールが大好き。"]),
+  T("plasticbag", "ビニール袋", "vinyl bag", null, ["plastic bag"], ["Do you need a plastic bag?", "ビニール袋はご入用ですか？"]),
+  T("website", "ホームページ", "homepage", ["サイトのトップページだけ", "only the first page of a site"], ["website"], ["Check out our website.", "ホームページを見てね。"]),
+  T("text", "メール（携帯）", "mail", ["郵便物", "letters and packages"], ["text", "message", "email"], ["I'll text you later.", "あとでメールするね。"]),
+  T("concert", "ライブ", "live", ["生きる・住む", "to be alive; to have your home somewhere"], ["concert", "live show"], ["I went to a concert last night.", "昨日ライブに行った。"]),
+  T("survey", "アンケート", "enquête", ["フランス語（英語ではない）", "a French word"], ["survey", "questionnaire"], ["Please fill out this survey.", "このアンケートに答えてください。"]),
+  T("custom", "オーダーメイド", "order made", null, ["custom-made", "made-to-order"], ["This suit is custom-made.", "このスーツはオーダーメイドだ。"]),
+  T("windshield", "フロントガラス", "front glass", null, ["windshield"], ["There's a crack in the windshield.", "フロントガラスにひびがある。"]),
+  T("tollfree", "フリーダイヤル", "free dial", null, ["toll-free number"], ["Call this toll-free number.", "このフリーダイヤルに電話して。"]),
+  T("jacket", "ジャンパー", "jumper", ["（英）セーター", "a sweater (UK)"], ["jacket"], ["Take your jacket. It's cold.", "ジャンパー持っていきな。寒いよ。"]),
+  T("photographer", "カメラマン（写真）", "cameraman", ["テレビ・映画の撮影係", "someone who films TV or movies"], ["photographer"], ["She is a wedding photographer.", "彼女は結婚式のカメラマンだ。"]),
+  T("bread", "パン", "pan", ["フライパン・鍋", "a pot for cooking"], ["bread"], ["I eat bread for breakfast.", "朝ごはんにパンを食べる。"]),
+  T("officeworker", "サラリーマン", "salaryman", ["日本の会社員を表す特別な言い方", "a special word for Japanese company men"], ["office worker"], ["My father is an office worker.", "父はサラリーマンです。"]),
+  T("supermarket", "スーパー", "super", ["すごい・とても", "great; very"], ["supermarket", "grocery store"], ["I'm going to the supermarket.", "スーパーに行ってくる。"]),
+  T("konbini", "コンビニ", "convenience", ["便利さ", "being easy to use"], ["convenience store"], ["There's a convenience store on the corner.", "角にコンビニがある。"]),
+  T("depart", "デパート", "depart", ["出発する", "to leave"], ["department store"], ["I bought it at a department store.", "デパートで買った。"]),
+  T("sewing", "ミシン", "machine", ["機械（全般）", "any machine"], ["sewing machine"], ["My mother uses a sewing machine.", "母はミシンを使う。"]),
+  T("dressshirt", "ワイシャツ", "white shirt", ["白いシャツ", "a shirt that is white"], ["dress shirt"], ["He wears a dress shirt to work.", "彼は仕事にワイシャツを着ていく。"]),
+  T("pen", "ボールペン", "ball pen", null, ["pen", "ballpoint pen"], ["Can I borrow a pen?", "ボールペン貸してくれる？"]),
+  T("scale", "ヘルスメーター", "health meter", null, ["bathroom scale", "scale"], ["I stood on the bathroom scale.", "ヘルスメーターに乗った。"]),
+  T("makeover", "イメチェン", "image change", null, ["makeover", "new look"], ["I got a makeover!", "イメチェンした！"]),
+  T("flea", "フリーマーケット", "free market", ["自由市場（経済用語）", "an economy with few rules"], ["flea market"], ["I found this at a flea market.", "フリマでこれを見つけた。"]),
+  T("pepper", "ピーマン", "piment", ["フランス語（英語ではない）", "a French word"], ["green pepper", "bell pepper"], ["I don't like green peppers.", "ピーマンが苦手だ。"]),
+  T("exaggerate", "オーバー（大げさ）", "over", ["〜の上に・終わって", "above; finished"], ["exaggerated", "over the top"], ["His reaction was so exaggerated.", "彼のリアクションはオーバーだった。"]),
+  T("remote", "リモコン", "remocon", null, ["remote", "remote control"], ["Where's the remote?", "リモコンどこ？"]),
+  T("dress", "ワンピース", "one-piece", ["（主に）ワンピース水着", "usually a one-piece swimsuit"], ["dress"], ["She's wearing a blue dress.", "彼女は青いワンピースを着ている。"]),
+  T("touchscreen", "タッチパネル", "touch panel", null, ["touchscreen"], ["The touchscreen isn't working.", "タッチパネルが反応しない。"]),
+  T("icecream", "アイス", "ice", ["氷", "frozen water"], ["ice cream"], ["Let's get some ice cream.", "アイス食べよう。"]),
+  T("hamburg", "ハンバーグ", "Hamburg", ["ドイツの都市の名前", "a city in Germany"], ["hamburger steak"], ["I made hamburger steak for dinner.", "夕飯にハンバーグを作った。"]),
+  T("breakfastset", "モーニング（喫茶店）", "morning", ["朝", "the early part of the day"], ["breakfast set"], ["The café has a cheap breakfast set.", "その喫茶店には安いモーニングがある。"]),
+  T("writtentest", "ペーパーテスト", "paper test", null, ["written test"], ["We have a written test tomorrow.", "明日ペーパーテストがある。"]),
+  T("costcut", "コストダウン", "cost down", null, ["cut costs"], ["We need to cut costs.", "コストダウンしなければならない。"]),
+  R("hotel", "ホテル", "hotel", "ホテル", ["We stayed at a nice hotel.", "いいホテルに泊まった。"]),
+  R("camera", "カメラ", "camera", "カメラ", ["I bought a new camera.", "新しいカメラを買った。"]),
+  R("piano", "ピアノ", "piano", "ピアノ", ["She plays the piano.", "彼女はピアノを弾く。"]),
+  R("bus", "バス", "bus", "バス", ["I take the bus to school.", "バスで学校に行く。"]),
+  R("taxi", "タクシー", "taxi", "タクシー", ["Let's take a taxi.", "タクシーに乗ろう。"]),
+  R("tennis", "テニス", "tennis", "テニス", ["Do you play tennis?", "テニスする？"]),
+  R("news", "ニュース", "news", "ニュース", ["I watch the news every morning.", "毎朝ニュースを見る。"]),
+  R("restaurant", "レストラン", "restaurant", "レストラン", ["This restaurant is popular.", "このレストランは人気だ。"]),
+  R("ticket", "チケット", "ticket", "チケット", ["I got two tickets.", "チケットを2枚取った。"]),
+  R("elevator", "エレベーター", "elevator", "エレベーター", ["Let's take the elevator.", "エレベーターに乗ろう。"]),
+  R("passport", "パスポート", "passport", "パスポート", ["Don't forget your passport.", "パスポートを忘れないで。"]),
+  R("menu", "メニュー", "menu", "メニュー", ["Can I see the menu?", "メニューを見せてもらえますか？"]),
+  R("guitar", "ギター", "guitar", "ギター", ["He is learning the guitar.", "彼はギターを習っている。"]),
+  R("coffee", "コーヒー", "coffee", "コーヒー", ["I drink coffee every day.", "毎日コーヒーを飲む。"]),
+  R("anime", "アニメ", "anime", "アニメ", ["I love watching anime.", "アニメを見るのが大好き。"]),
+  R("banana", "バナナ", "banana", "バナナ", ["I had a banana for breakfast.", "朝ごはんにバナナを食べた。"]),
+  R("internet", "インターネット", "internet", "インターネット", ["The internet is slow today.", "今日はネットが遅い。"]),
+  R("sandwich", "サンドイッチ", "sandwich", "サンドイッチ", ["I made a sandwich.", "サンドイッチを作った。"]),
+];
+
+export const TRAP_LEVEL_SIZE = 10;
