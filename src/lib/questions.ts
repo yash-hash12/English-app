@@ -4,6 +4,20 @@ import { commonWords, lev, lookAlikes } from "./dict";
 import { pick, shuffle, type Rng } from "./random";
 import { rowJa, type Ex, type Item, type Session } from "./session";
 import { parseMarked } from "./text";
+import HOMOPHONES from "../content/homophones.json";
+
+// Words that sound the same (right / write / rite), from the CMU dictionary.
+const SOUND = new Map<string, number>();
+(HOMOPHONES as string[][]).forEach((g, i) => g.forEach((w) => SOUND.set(w, i)));
+
+/** Two words that sound the same read aloud, so a listening question can't tell them apart. */
+export function soundsLike(a: string, b: string): boolean {
+  const x = a.toLowerCase().trim();
+  const y = b.toLowerCase().trim();
+  if (x === y) return true;
+  const g = SOUND.get(x);
+  return g !== undefined && g === SOUND.get(y);
+}
 
 const PARTICLES = ["up", "down", "in", "out", "on", "off", "away", "back", "over", "for", "after", "into", "around", "with"];
 
@@ -20,15 +34,17 @@ function phraseVariants(text: string, rng: Rng): string[] {
 
 /**
  * `n` wrong English answers for `item`: words spelled alike (from Andy's list first, then the
- * dictionary), then other words from the round. Never a word with the same meaning.
+ * dictionary), then other words from the round. Never a word that shares a meaning, and with
+ * `heard`, never one that sounds the same.
  */
-export function textDecoys(s: Session, item: Item, n: number, rng: Rng = Math.random): string[] {
+export function textDecoys(s: Session, item: Item, n: number, rng: Rng = Math.random, heard = false): string[] {
   const out: string[] = [];
   const target = item.text.toLowerCase();
-  const sameMeaning = new Set(s.pool.filter((i) => i.ja === item.ja).map((i) => i.text.toLowerCase()));
+  const sameMeaning = new Set(s.pool.filter((i) => i.id !== item.id && overlaps(i.ja, item.ja)).map((i) => i.text.toLowerCase()));
   const add = (t: string) => {
     const k = t.toLowerCase();
     if (out.length >= n || k === target || sameMeaning.has(k) || out.some((o) => o.toLowerCase() === k)) return;
+    if (heard && soundsLike(k, target)) return;
     out.push(t);
   };
   if (item.phrase) {
@@ -44,28 +60,29 @@ export function textDecoys(s: Session, item: Item, n: number, rng: Rng = Math.ra
 }
 
 /** Meaning choices (Japanese): the answer plus meanings of other words. */
-export function meaningChoices(s: Session, item: Item, n = 4, rng: Rng = Math.random): { choices: string[]; answer: string } {
+export function meaningChoices(s: Session, item: Item, n = 4, rng: Rng = Math.random, heard = false): { choices: string[]; answer: string } {
   const answer = item.ja;
   const choices = [answer];
-  const add = (m: string) => {
-    if (choices.length < n && m && m !== "?" && !choices.includes(m) && !overlaps(m, answer)) choices.push(m);
+  const add = (m: string, word: string) => {
+    if (heard && soundsLike(word, item.text)) return; // "flour": 花 (flower) would be right too
+    if (choices.length < n && m && m !== "?" && !choices.some((c) => c === m || overlaps(c, m))) choices.push(m);
   };
-  for (const i of shuffle(s.pool, rng)) if (i.id !== item.id) add(i.ja);
+  for (const i of shuffle(s.pool, rng)) if (i.id !== item.id) add(i.ja, i.text);
   const pos = s.idx.byKey.get(item.id)?.pos ?? "";
-  for (const r of commonWords(s.idx, n * 4, new Set([item.id]), pos, rng)) add(rowJa(r.ja));
+  for (const r of commonWords(s.idx, n * 4, new Set([item.id]), pos, rng)) add(rowJa(r.ja), r.w);
   return { choices: shuffle(choices, rng), answer };
 }
 
 /** Two meanings that share a term ("予約、指定" / "予約") would both look right. */
-function overlaps(a: string, b: string) {
-  const ta = a.split(/[、；,]/).map((x) => x.trim());
-  const tb = b.split(/[、；,]/).map((x) => x.trim());
+export function overlaps(a: string, b: string) {
+  const ta = a.split(/[、,，;；]/).map((x) => x.trim());
+  const tb = b.split(/[、,，;；]/).map((x) => x.trim());
   return ta.some((x) => x && tb.includes(x));
 }
 
 /** English choices: the answer plus look-alikes. */
-export function textChoices(s: Session, item: Item, n = 4, rng: Rng = Math.random): { choices: string[]; answer: string } {
-  return { choices: shuffle([item.text, ...textDecoys(s, item, n - 1, rng)], rng), answer: item.text };
+export function textChoices(s: Session, item: Item, n = 4, rng: Rng = Math.random, heard = false): { choices: string[]; answer: string } {
+  return { choices: shuffle([item.text, ...textDecoys(s, item, n - 1, rng, heard)], rng), answer: item.text };
 }
 
 export interface GapQ {

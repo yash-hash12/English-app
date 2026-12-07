@@ -50,14 +50,14 @@ export default function Trap({ set, onDone, onQuit }: SpecialProps) {
   const q = quiz.q;
 
   if (!ts) return <EmptyGame game="trap" text={t("このセットは見つかりませんでした。", "This set wasn't found.")} onQuit={onQuit} />;
-  if (!q) return null;
+  if (!q) return <EmptyGame game="trap" text={t("このゲームで出せる問題が足りませんでした。", "There weren't enough words to make this game.")} onQuit={onQuit} />;
 
   return (
     <div className="relative flex h-full flex-col">
       <GameTop game="trap" onQuit={onQuit} progress={(quiz.i + (quiz.picked ? 1 : 0)) / quiz.n} score={quiz.score} combo={quiz.combo} right={<Count i={quiz.i} n={quiz.n} />} />
       <TrapCard key={quiz.i} q={q} quiz={quiz} info={infoOf(q.trap, t, idx)} />
       {!started && (
-        <GameIntro game="trap" onStart={() => setStarted(true)}>
+        <GameIntro game="trap" onStart={() => setStarted(true)} onQuit={onQuit}>
           {t("日本で使うカタカナ語には、", "Many katakana words come from English but ")}
           <b className="text-white">{t("英語では通じないもの", "mean something else in English")}</b>
           {t("がたくさんあります。英語でも同じ意味かどうか、見分けよう！", ", or aren't English at all. Can you tell which ones are safe?")}

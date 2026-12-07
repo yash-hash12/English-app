@@ -497,7 +497,7 @@ export default function Slice({ session, onDone, onQuit }: GameProps) {
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none" aria-label={t("単語が飛んでくるエリア。指でなぞって斬る", "Play area: swipe through the right word")} />
       {hud.flash > 0 && <div key={hud.flash} className="anim-flash pointer-events-none absolute inset-0 bg-rose" />}
       {!started && (
-        <GameIntro game="slice" onStart={() => setStarted(true)}>
+        <GameIntro game="slice" onStart={() => setStarted(true)} onQuit={onQuit}>
           {t("上に出る日本語の意味の英単語が飛んできます。", "A Japanese meaning appears and English words fly up.")} <b className="text-white">{t("指でなぞって正しい単語を斬ろう！", "Swipe through the right word!")}</b>{" "}
           {t("似ている単語を斬ったり、正解を落としたりするとハートが減ります。", "Slicing a look-alike or letting the right word drop costs a heart.")}
         </GameIntro>

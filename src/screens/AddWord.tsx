@@ -8,7 +8,7 @@ import { SOURCES } from "../lib/sources";
 import { addWords, MAIN_DECK, useProgress, wordKey, type MyWord } from "../lib/store";
 import { extractCandidates, findPhrases, markWord, type Candidate } from "../lib/text";
 import { deckName, wordFromEntry } from "../lib/words";
-import { Button, Chip, Icon, Segmented, Sentence, SpeakButton, TopBar } from "../components/ui";
+import { Button, Chip, Icon, Segmented, Sentence, SpeakButton, TopBar, onEnter } from "../components/ui";
 import { INPUT } from "../components/WordSheet";
 
 type Sel = { kind: "entry"; key: string; entry: Entry } | { kind: "custom"; text: string };
@@ -116,11 +116,16 @@ function FindWord({ initial, deckProp }: { initial?: string; deckProp?: string }
   const existing = text ? p.words[wordKey(text)] : undefined;
   // Dictionary meanings he tapped, his own ones, and whatever is still typed in the box.
   const ja = sel?.kind === "entry" ? uniq([...meanings, customJa.trim()]).join("、") : customJa.trim();
+  // "予約、指定" becomes two meanings, each added once.
   const addOwn = (m: string) => {
-    const v = m.trim();
-    if (!v) return;
-    setMeanings((cur) => (cur.includes(v) ? cur : [...cur, v]));
-    setOwn((cur) => (cur.includes(v) || sel?.kind !== "entry" || sel.entry.j.includes(v) ? cur : [...cur, v]));
+    for (const v of m.split(/[、,，;；]/).map((x) => x.trim()).filter(Boolean)) {
+      setMeanings((cur) => (cur.includes(v) ? cur : [...cur, v]));
+      setOwn((cur) => (cur.includes(v) || sel?.kind !== "entry" || sel.entry.j.includes(v) ? cur : [...cur, v]));
+    }
+  };
+  const addTyped = () => {
+    addOwn(customJa);
+    setCustomJa("");
   };
   const canAdd = !!text && !!ja && !existing && (sel?.kind !== "custom" || !hasJapanese(text));
   const foundMarked = found.trim() && text ? markWord(found, text, idx) : null;
@@ -260,19 +265,13 @@ function FindWord({ initial, deckProp }: { initial?: string; deckProp?: string }
                     ))}
                   </div>
                 )}
-                <form
-                  className="mt-3 flex gap-2"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    addOwn(customJa);
-                    setCustomJa("");
-                  }}
-                >
-                  <input value={customJa} onChange={(e) => setCustomJa(e.target.value)} placeholder={t("✏️ 自分の意味を追加（任意）", "✏️ Add your own meaning")} className={`${INPUT} min-w-0 flex-1 py-2.5 text-[15px]`} aria-label={t("自分の意味", "My meaning")} enterKeyHint="done" />
-                  <button type="submit" disabled={!customJa.trim()} className="press shrink-0 rounded-2xl bg-fire px-4 text-sm font-black text-ink disabled:opacity-30">
+                <div className="mt-3 flex gap-2">
+                  {/* Return adds it, but not the return that confirms Japanese input. */}
+                  <input value={customJa} onChange={(e) => setCustomJa(e.target.value)} onKeyDown={onEnter(addTyped)} placeholder={t("✏️ 自分の意味を追加（任意）", "✏️ Add your own meaning")} className={`${INPUT} min-w-0 flex-1 py-2.5`} aria-label={t("自分の意味", "My meaning")} enterKeyHint="done" />
+                  <button onClick={addTyped} disabled={!customJa.trim()} className="press shrink-0 rounded-2xl bg-fire px-4 text-sm font-black text-ink disabled:opacity-30">
                     {t("追加", "Add")}
                   </button>
-                </form>
+                </div>
                 {sel.entry.d && <div className="mt-3 text-sm leading-snug text-mute">{sel.entry.d}</div>}
                 {sel.entry.x?.[0] && (
                   <div className="mt-3 rounded-2xl bg-white/5 px-3.5 py-2.5">
@@ -311,7 +310,7 @@ function FindWord({ initial, deckProp }: { initial?: string; deckProp?: string }
                   value={sourceNote}
                   onChange={(e) => setSourceNote(e.target.value)}
                   placeholder={t("作品名・場所など（例：ONE PIECE 12話）", "Title or place (e.g. ONE PIECE ep. 12)")}
-                  className={`${INPUT} mt-2 py-2.5 text-[15px]`}
+                  className={`${INPUT} mt-2 py-2.5`}
                   aria-label={t("作品名・場所", "Title or place")}
                 />
               </Group>
@@ -322,7 +321,7 @@ function FindWord({ initial, deckProp }: { initial?: string; deckProp?: string }
                   onChange={(e) => setFound(e.target.value)}
                   rows={2}
                   placeholder={t("例：I made a reservation for two.", "e.g. I made a reservation for two.")}
-                  className={`${INPUT} resize-none py-2.5 text-[15px]`}
+                  className={`${INPUT} resize-none py-2.5`}
                   autoCapitalize="sentences"
                   aria-label={t("見つけた英文", "The sentence you saw")}
                 />
@@ -353,7 +352,7 @@ function FindWord({ initial, deckProp }: { initial?: string; deckProp?: string }
 
               {showNote ? (
                 <Group label={t("メモ", "Note")}>
-                  <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder={t("覚え方、似ている単語など", "A way to remember it, similar words…")} className={`${INPUT} resize-none py-2.5 text-[15px]`} aria-label={t("メモ", "Note")} />
+                  <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder={t("覚え方、似ている単語など", "A way to remember it, similar words…")} className={`${INPUT} resize-none py-2.5`} aria-label={t("メモ", "Note")} />
                 </Group>
               ) : (
                 <button onClick={() => setShowNote(true)} className="mt-4 px-1 text-sm font-bold text-mute">
@@ -463,7 +462,7 @@ function FromText({ deckProp }: { deckProp?: string }) {
         onChange={(e) => setText(e.target.value)}
         rows={6}
         placeholder={t("英語の文章を貼り付けてください（歌詞、セリフ、メッセージなど）。知らない単語を選んで追加できます。", "Paste English text (lyrics, lines, a message…). Then pick the words you want.")}
-        className={`${INPUT} mt-2 resize-none text-[15px] leading-relaxed`}
+        className={`${INPUT} mt-2 resize-none leading-relaxed`}
         autoCapitalize="sentences"
         aria-label={t("英語の文章", "English text")}
       />
@@ -521,7 +520,7 @@ function FromText({ deckProp }: { deckProp?: string }) {
                     </Chip>
                   ))}
                 </div>
-                <input value={sourceNote} onChange={(e) => setSourceNote(e.target.value)} placeholder={t("作品名・場所など", "Title or place")} className={`${INPUT} mt-2 py-2.5 text-[15px]`} aria-label={t("作品名・場所", "Title or place")} />
+                <input value={sourceNote} onChange={(e) => setSourceNote(e.target.value)} placeholder={t("作品名・場所など", "Title or place")} className={`${INPUT} mt-2 py-2.5`} aria-label={t("作品名・場所", "Title or place")} />
               </div>
               {p.decks.length > 1 && (
                 <div className="mt-4 flex flex-wrap gap-2">

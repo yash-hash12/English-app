@@ -7,7 +7,7 @@ import { meaningChoices, textChoices } from "../lib/questions";
 import { shuffle } from "../lib/random";
 import type { Session } from "../lib/session";
 import { speak } from "../lib/speech";
-import { Count, GameIntro, GameTop, Note } from "./chrome";
+import { Count, EmptyGame, GameIntro, GameTop, Note } from "./chrome";
 
 const COLS = 3;
 const MAX_STONES = 5;
@@ -176,7 +176,7 @@ export default function Stack({ session, onDone, onQuit }: GameProps) {
     haptic.tap();
   };
 
-  if (!q) return null;
+  if (!q) return <EmptyGame game="stack" text={t("このゲームで出せる問題が足りませんでした。", "There weren't enough words to make this game.")} onQuit={onQuit} />;
   if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__stack = { answerCol: q.options.indexOf(q.answer), phase };
   const { stoneH, blockH } = geometry();
   const danger = Math.max(...stones.map((s) => s.length)) >= MAX_STONES - 1;
@@ -250,7 +250,7 @@ export default function Stack({ session, onDone, onQuit }: GameProps) {
       </div>
 
       {!started && (
-        <GameIntro game="stack" onStart={() => setStarted(true)}>
+        <GameIntro game="stack" onStart={() => setStarted(true)} onQuit={onQuit}>
           {t("ブロックが落ちてきます。下の3つの答えから正しいものの", "A block falls. ")}
           <b className="text-white">{t("列をタップ", "Tap the column")}</b>
           {t("して落とそう。間違えると石が積もります。てっぺんまで積もったら終わり！", " with the right answer to drop it there. Wrong answers pile up as stones. Don't let a column reach the top!")}

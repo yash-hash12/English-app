@@ -122,10 +122,17 @@ export function normalize(p: Partial<Progress>): Progress {
 }
 
 function load(): Progress {
+  let raw: string | null = null;
   try {
-    const raw = localStorage.getItem(KEY);
+    raw = localStorage.getItem(KEY);
     return raw ? normalize(JSON.parse(raw)) : defaultProgress();
   } catch {
+    // Starting empty would overwrite his words on the next save. Keep a copy so they can be recovered.
+    try {
+      if (raw && !localStorage.getItem(`${KEY}:unreadable`)) localStorage.setItem(`${KEY}:unreadable`, raw);
+    } catch {
+      /* no room for a copy */
+    }
     return defaultProgress();
   }
 }
@@ -133,12 +140,17 @@ function load(): Progress {
 let state: Progress = typeof localStorage === "undefined" ? defaultProgress() : load();
 const listeners = new Set<() => void>();
 
+let saveFailed = false;
+/** The phone refused the last save (storage full or blocked): changes only last until the app closes. */
+export const saveProblem = () => saveFailed;
+
 export function commit(next: Progress) {
   state = next;
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
+    saveFailed = false;
   } catch {
-    /* storage unavailable: keep going in memory */
+    saveFailed = true; // keep going in memory, and warn him (App)
   }
   listeners.forEach((l) => l());
 }
@@ -183,13 +195,22 @@ export function liveStreak(p: Progress, now = Date.now()): number {
 
 // --- Words ---------------------------------------------------------------------------
 
+/** Meanings as one tidy list: "猫、 ねこ,,猫、" → "猫、ねこ". */
+export function normJa(ja: string): string {
+  const parts = ja
+    .split(/[、,，;；]/)
+    .map((x) => x.trim())
+    .filter(Boolean);
+  return [...new Set(parts)].join("、");
+}
+
 export function addWords(list: Omit<MyWord, "added">[], now = Date.now()): number {
   const words = { ...state.words };
   let added = 0;
   for (const w of list) {
     const k = wordKey(w.text);
     if (!k || words[k]) continue;
-    words[k] = { ...w, text: w.text.trim(), added: now + added };
+    words[k] = { ...w, text: w.text.trim(), ja: normJa(w.ja) || w.ja, added: now + added };
     added++;
   }
   if (added) commit({ ...state, words, days: bumpDay(state, { n: added }, now) });
@@ -201,6 +222,7 @@ export function updateWord(k: string, patch: Partial<MyWord>) {
   if (!w) return;
   const clean: Record<string, unknown> = {};
   for (const [f, v] of Object.entries(patch)) clean[f] = typeof v === "string" && f !== "ja" ? v.trim() || undefined : v;
+  if (typeof patch.ja === "string") clean.ja = normJa(patch.ja) || w.ja; // never empty
   commit({ ...state, words: { ...state.words, [k]: { ...w, ...(clean as Partial<MyWord>) } } });
 }
 

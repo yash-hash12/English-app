@@ -181,11 +181,14 @@ function DeckSheet({ id, onClose }: { id: string; onClose: (select?: string) => 
   const t = useT();
   const p = useProgress();
   const existing = id === "new" ? null : p.decks.find((d) => d.id === id);
-  const [name, setName] = useState(existing ? deckName(existing, t) : "");
+  // Main's stored name is empty so it reads メイン or Main with the menu language; keep it so.
+  const isMain = existing?.id === MAIN_DECK;
+  const [name, setName] = useState(existing?.name ?? "");
+  const nameOk = !!name.trim() || isMain;
   const [emoji, setEmoji] = useState(existing?.emoji ?? EMOJIS[(p.decks.length + 1) % EMOJIS.length]);
   const [confirm, setConfirm] = useState(false);
   const save = () => {
-    if (!name.trim()) return;
+    if (!nameOk) return;
     if (existing) {
       updateDeck(existing.id, { name: name.trim(), emoji });
       onClose(existing.id);
@@ -197,8 +200,8 @@ function DeckSheet({ id, onClose }: { id: string; onClose: (select?: string) => 
         <h2 className="flex-1 text-2xl font-black">{existing ? t("デッキを編集", "Edit deck") : t("新しいデッキ", "New deck")}</h2>
       </div>
       <p className="mt-1 text-sm text-mute">{t("例：アニメ、ゲーム、TOEIC、旅行…", "e.g. Anime, Games, TOEIC, Travel…")}</p>
-      <input value={name} onChange={(e) => setName(e.target.value)} onKeyDown={onEnter(save)} enterKeyHint="done" placeholder={t("デッキの名前", "Deck name")} className={`${INPUT} mt-4`} autoFocus={!existing} maxLength={24} aria-label={t("デッキの名前", "Deck name")} />
-      <Button className="mt-3 w-full" disabled={!name.trim()} onClick={save}>
+      <input value={name} onChange={(e) => setName(e.target.value)} onKeyDown={onEnter(save)} enterKeyHint="done" placeholder={isMain && existing ? deckName(existing, t) : t("デッキの名前", "Deck name")} className={`${INPUT} mt-4`} autoFocus={!existing} maxLength={24} aria-label={t("デッキの名前", "Deck name")} />
+      <Button className="mt-3 w-full" disabled={!nameOk} onClick={save}>
         {existing ? t("保存", "Save") : t("作成", "Create")}
       </Button>
       <div className="mt-5 mb-2 px-1 text-[13px] font-extrabold tracking-[0.1em] text-mute uppercase">{t("アイコン", "Icon")}</div>

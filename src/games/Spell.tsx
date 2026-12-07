@@ -298,7 +298,7 @@ export default function Spell({ session, onDone, onQuit }: GameProps) {
       </div>
 
       {!started && (
-        <GameIntro game="spell" onStart={() => setStarted(true)}>
+        <GameIntro game="spell" onStart={() => setStarted(true)} onQuit={onQuit}>
           {t("日本語の意味を見て、", "See the meaning, then ")}
           <b className="text-white">{t("タイルを順番にタップ", "tap the tiles in order")}</b>
           {t("して英単語を作ろう。導火線が燃えつきる前に！ 🔊で発音も聞けます。", " to build the English word before the fuse burns out. 🔊 plays the word.")}

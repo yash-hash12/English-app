@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useApp } from "../context";
 import { hasJapanese } from "../lib/dict";
 import { useT } from "../lib/i18n";
@@ -30,6 +30,8 @@ export default function UseItSheet({ k, onClose }: { k: string; onClose: () => v
   const w = p.words[k];
   const [text, setText] = useState("");
   const [saved, setSaved] = useState(false);
+  const closeTimer = useRef(0);
+  useEffect(() => () => window.clearTimeout(closeTimer.current), []); // closed early: don't close a later sheet
   if (!w) return null;
 
   const s = text.trim().replace(/\s+/g, " ");
@@ -49,7 +51,7 @@ export default function UseItSheet({ k, onClose }: { k: string; onClose: () => v
     haptic.good();
     setSaved(true);
     toast(t("+25 XP ・ この単語がもっと光りました ✨", "+25 XP · this word glows brighter ✨"));
-    setTimeout(onClose, 1400);
+    closeTimer.current = window.setTimeout(onClose, 1400);
   };
 
   return (

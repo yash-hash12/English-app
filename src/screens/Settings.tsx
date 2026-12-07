@@ -5,7 +5,7 @@ import { useT } from "../lib/i18n";
 import { isStandalone } from "../lib/pwa";
 import { REMINDER_TIMES, icsUrl } from "../lib/reminder";
 import { canListen, canSpeak, speak } from "../lib/speech";
-import { commit, dayKey, getProgress, resetAll, setFlags, updateSettings, useProgress, type Progress } from "../lib/store";
+import { commit, dayKey, getProgress, resetAll, saveProblem, setFlags, updateSettings, useProgress, type Progress } from "../lib/store";
 import InstallGuide from "../components/InstallGuide";
 import { Button, Icon, Section, Segmented, Sheet, Toggle, TopBar } from "../components/ui";
 import { INPUT } from "../components/WordSheet";
@@ -160,25 +160,30 @@ export default function Settings() {
             <p className="pt-3 text-sm leading-relaxed text-white/85">
               {t(`単語（${words}語）や記録は、このスマホの中だけに保存されています。機種変更や削除に備えて、ときどき保存してね。`, `Your ${words} words and progress live only on this phone. Save a backup now and then.`)}
             </p>
+            {saveProblem() && (
+              <p className="mt-2 rounded-xl bg-rose/15 px-3 py-2 text-sm font-bold text-[#ffb3bf]" role="alert">
+                {t("⚠️ 今、変更が保存できていません（空き容量不足かも）。下のボタンでバックアップを取ってください。", "⚠️ Changes aren't being saved right now (out of space?). Make a backup with the buttons below.")}
+              </p>
+            )}
             <p className="mt-1 text-xs text-mute">
               {t("前回：", "Last backup: ")}
               {p.lastBackup ? new Date(p.lastBackup).toLocaleDateString(s.lang === "ja" ? "ja-JP" : "en-US") : t("まだありません", "never")}
             </p>
             <div className="mt-3 grid grid-cols-2 gap-2 pb-3">
-              <Button className="flex items-center justify-center gap-1.5 px-3 py-3 text-sm" onClick={() => void shareBackup()}>
+              <Button className="flex items-center justify-center gap-1.5 px-2 py-3 text-sm whitespace-nowrap [&_svg]:h-5 [&_svg]:w-5 [&_svg]:shrink-0" onClick={() => void shareBackup()}>
                 {Icon.share} {t("保存・送る", "Save / share")}
               </Button>
-              <Button variant="ghost" className="flex items-center justify-center gap-1.5 px-3 py-3 text-sm" onClick={() => void copyBackup()}>
+              <Button variant="ghost" className="flex items-center justify-center gap-1.5 px-2 py-3 text-sm whitespace-nowrap [&_svg]:h-5 [&_svg]:w-5 [&_svg]:shrink-0" onClick={() => void copyBackup()}>
                 {Icon.copy} {t("コピー", "Copy")}
               </Button>
             </div>
             <div className="border-t border-line pt-3 pb-3">
               <div className="mb-2 text-sm font-bold">{t("復元", "Restore")}</div>
               <div className="grid grid-cols-2 gap-2">
-                <Button variant="ghost" className="flex items-center justify-center gap-1.5 px-3 py-3 text-sm" onClick={() => fileRef.current?.click()}>
+                <Button variant="ghost" className="flex items-center justify-center gap-1.5 px-2 py-3 text-sm whitespace-nowrap [&_svg]:h-5 [&_svg]:w-5 [&_svg]:shrink-0" onClick={() => fileRef.current?.click()}>
                   {Icon.folder} {t("ファイルから", "From a file")}
                 </Button>
-                <Button variant="ghost" className="flex items-center justify-center gap-1.5 px-3 py-3 text-sm" onClick={() => setPaste(true)}>
+                <Button variant="ghost" className="flex items-center justify-center gap-1.5 px-2 py-3 text-sm whitespace-nowrap [&_svg]:h-5 [&_svg]:w-5 [&_svg]:shrink-0" onClick={() => setPaste(true)}>
                   {Icon.text} {t("貼り付け", "Paste text")}
                 </Button>
               </div>
@@ -244,7 +249,7 @@ export default function Settings() {
       {paste && (
         <Sheet onClose={() => setPaste(false)} label={t("貼り付けて復元", "Restore from text")}>
           <h2 className="text-xl font-black">{t("バックアップを貼り付け", "Paste your backup")}</h2>
-          <textarea value={pasted} onChange={(e) => setPasted(e.target.value)} rows={6} className={`${INPUT} mt-3 resize-none font-mono text-xs`} placeholder='{"app":"oboe-andy", …}' aria-label={t("バックアップ", "Backup")} />
+          <textarea value={pasted} onChange={(e) => setPasted(e.target.value)} rows={6} className={`${INPUT} mt-3 resize-none font-mono`} placeholder='{"app":"oboe-andy", …}' aria-label={t("バックアップ", "Backup")} />
           <Button className="mt-3 w-full" disabled={!pasted.trim()} onClick={() => readBackup(pasted)}>
             {t("読み込む", "Read")}
           </Button>

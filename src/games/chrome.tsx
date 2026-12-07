@@ -7,7 +7,7 @@ import { haptic } from "../lib/haptics";
 import { useT } from "../lib/i18n";
 import type { GameId } from "../lib/session";
 import { primeSpeech } from "../lib/speech";
-import { Button, Hearts, Icon } from "../components/ui";
+import { Button, Hearts, Icon, IconButton } from "../components/ui";
 
 /** Top bar shared by every game. */
 export function GameTop({
@@ -65,11 +65,17 @@ export const Count = ({ i, n }: { i: number; n: number }) => (
 );
 
 /** "How to play" card shown before a game starts (it also unlocks audio on phones). */
-export function GameIntro({ game, children, onStart, extra }: { game: GameId; children: ReactNode; onStart: () => void; extra?: ReactNode }) {
+export function GameIntro({ game, children, onStart, onQuit, extra }: { game: GameId; children: ReactNode; onStart: () => void; onQuit: () => void; extra?: ReactNode }) {
   const t = useT();
   const g = GAMES[game];
   return (
     <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-night/85 px-8 text-center backdrop-blur-md">
+      {/* It covers the game's own quit button, so it needs its own way back. */}
+      <div className="safe-top absolute inset-x-0 top-0 flex px-3 pt-3">
+        <IconButton label={t("戻る", "Back")} onClick={onQuit} className="bg-white/8 text-white/80">
+          {Icon.close}
+        </IconButton>
+      </div>
       <div className="relative">
         <div className="absolute inset-2 rounded-[30px] blur-2xl" style={{ background: g.from, opacity: 0.55 }} />
         <div className="jp anim-float relative flex h-28 w-28 items-center justify-center rounded-[30px] text-6xl text-white shadow-2xl" style={{ background: `linear-gradient(140deg, ${g.from}, ${g.to})` }}>

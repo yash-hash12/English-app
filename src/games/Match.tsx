@@ -3,10 +3,11 @@ import type { GameProps } from "../context";
 import { sfx } from "../lib/audio";
 import { haptic } from "../lib/haptics";
 import { useT } from "../lib/i18n";
+import { overlaps } from "../lib/questions";
 import { shuffle } from "../lib/random";
 import type { Item, Session } from "../lib/session";
 import { speak } from "../lib/speech";
-import { GameIntro, GameTop, Note } from "./chrome";
+import { EmptyGame, GameIntro, GameTop, Note } from "./chrome";
 
 interface Card {
   pair: number;
@@ -19,19 +20,27 @@ interface Pair {
 
 const PER_BOARD = 6;
 
-function buildBoards(s: Session): Pair[][] {
-  const items: Item[] = [...shuffle(s.items)];
-  // Too few words? Top up with others from the pool so a board has at least 4 pairs.
-  for (const i of shuffle(s.pool)) {
-    if (items.length >= 4) break;
-    if (!items.some((x) => x.id === i.id)) items.push(i);
-  }
+export function buildBoards(s: Session): Pair[][] {
   const boards: Pair[][] = [[], []];
   let id = 0;
-  for (const item of items.slice(0, PER_BOARD * 2)) {
-    // No two cards with the same text or meaning on one board.
-    const b = boards.find((bd) => bd.length < PER_BOARD && !bd.some((x) => x.item.ja === item.ja || x.item.text.toLowerCase() === item.text.toLowerCase()));
-    if (b) b.push({ id: id++, item });
+  const used = new Set<string>();
+  // No two cards with the same text, or meanings that overlap, on one board.
+  const fits = (bd: Pair[], item: Item) => bd.length < PER_BOARD && !bd.some((x) => overlaps(x.item.ja, item.ja) || x.item.text.toLowerCase() === item.text.toLowerCase());
+  const put = (bd: Pair[], item: Item) => {
+    bd.push({ id: id++, item });
+    used.add(item.id);
+  };
+  for (const item of shuffle(s.items)) {
+    const bd = boards.find((b) => fits(b, item));
+    if (bd) put(bd, item);
+  }
+  // Too few words, or too many sharing a meaning? Top each board up to 4 pairs from the pool.
+  for (const bd of boards) {
+    if (!bd.length) continue;
+    for (const item of shuffle(s.pool)) {
+      if (bd.length >= 4) break;
+      if (!used.has(item.id) && fits(bd, item)) put(bd, item);
+    }
   }
   return boards.filter((b) => b.length >= 2);
 }
@@ -119,7 +128,7 @@ export default function Match({ session, onDone, onQuit }: GameProps) {
     }
   };
 
-  if (!boards.length) return null;
+  if (!boards.length) return <EmptyGame game="match" text={t("このゲームで出せる問題が足りませんでした。", "There weren't enough words to make this game.")} onQuit={onQuit} />;
 
   return (
     <div className="relative flex h-full flex-col">
@@ -168,7 +177,7 @@ export default function Match({ session, onDone, onQuit }: GameProps) {
       </div>
 
       {!started && (
-        <GameIntro game="match" onStart={() => setStarted(true)}>
+        <GameIntro game="match" onStart={() => setStarted(true)} onQuit={onQuit}>
           {t("時間制限なしのゆったりゲーム。", "A calm one with no timer. ")}
           <b className="text-white">{t("英単語（白いカード）", "Tap an English word (white card)")}</b>
           {t("をタップしてから、その意味のカードをタップしよう。", ", then the card with its meaning.")}

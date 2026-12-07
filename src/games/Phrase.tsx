@@ -55,7 +55,7 @@ export default function Phrase({ set, onDone, onQuit }: SpecialProps) {
   const q = quiz.q;
 
   if (!ps) return <EmptyGame game="phrase" text={t("このセットは見つかりませんでした。", "This set wasn't found.")} onQuit={onQuit} />;
-  if (!q) return null;
+  if (!q) return <EmptyGame game="phrase" text={t("このゲームで出せる問題が足りませんでした。", "There weren't enough words to make this game.")} onQuit={onQuit} />;
 
   const { item, parts } = q;
   const answered = quiz.picked !== null;
@@ -112,7 +112,7 @@ export default function Phrase({ set, onDone, onQuit }: SpecialProps) {
       {answered && <NextBar ok={!!quiz.ok} onNext={quiz.next} />}
 
       {!started && (
-        <GameIntro game="phrase" onStart={() => setStarted(true)}>
+        <GameIntro game="phrase" onStart={() => setStarted(true)} onQuit={onQuit}>
           {ps.kind === "phrasal" ? (
             <>
               {t("英語では、動詞に up や off をつけると別の意味になります（get up = 起きる）。", "In English, a verb plus a small word like up or off can mean something new (get up = wake and leave bed). ")}

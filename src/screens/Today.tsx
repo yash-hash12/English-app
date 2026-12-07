@@ -9,7 +9,7 @@ import { pick } from "../lib/random";
 import { MIN_WORDS, mySession, type DeckGame } from "../lib/session";
 import { canSpeak } from "../lib/speech";
 import { todayLog } from "../lib/stats";
-import { addWords, dayKey, getProgress, liveStreak, setFlags, useProgress, wordKey } from "../lib/store";
+import { addWords, dayKey, getProgress, liveStreak, saveProblem, setFlags, useProgress, wordKey } from "../lib/store";
 import { wordFromEntry } from "../lib/words";
 import { GameCard } from "../components/GamePicker";
 import InstallGuide from "../components/InstallGuide";
@@ -82,6 +82,17 @@ export default function Today() {
           </IconButton>
         </div>
       </header>
+
+      {saveProblem() && (
+        <button onClick={() => go({ name: "settings" })} role="alert" className="press anim-up mt-4 flex w-full items-center gap-3 rounded-2xl border border-rose/40 bg-rose/15 p-4 text-left">
+          <span className="text-2xl">⚠️</span>
+          <span className="flex-1 text-sm leading-snug">
+            <b className="block">{t("保存できていません", "Changes aren't being saved")}</b>
+            <span className="text-white/80">{t("スマホの空き容量が足りないかもしれません。アプリを閉じる前に、バックアップを取ってください。", "The phone may be out of space. Make a backup before you close the app.")}</span>
+          </span>
+          <span className="text-mute">{Icon.chevron}</span>
+        </button>
+      )}
 
       {!isStandalone() && !p.installDismissed && (
         <div className="glass anim-up relative mt-4 flex items-center gap-3 rounded-2xl py-2.5 pr-2 pl-4">

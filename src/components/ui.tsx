@@ -225,6 +225,9 @@ export const onEnter = (fn: () => void) => (e: ReactKeyboardEvent) => {
   fn();
 };
 
+/** Open sheets, newest last: Escape closes only the one on top. */
+const openSheets: object[] = [];
+
 /**
  * A panel that slides up from the bottom. It always has a way out: the ✕ button, a swipe
  * down (from the top bar, or anywhere while scrolled to the top), or a tap above it.
@@ -235,13 +238,28 @@ export function Sheet({ onClose, children, tall = false, label }: { onClose: () 
   const keyboard = !!area && window.innerHeight - area.height > 120;
   const panel = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
-  const close = useRef(onClose);
-  close.current = onClose;
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  // Closing happens once, however many ways it's asked for at the same moment.
+  const closed = useRef(false);
+  const close = useRef(() => {
+    if (closed.current) return;
+    closed.current = true;
+    onCloseRef.current();
+  });
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close.current();
+    const me = {};
+    openSheets.push(me);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.isComposing || e.keyCode === 229) return;
+      if (openSheets[openSheets.length - 1] === me) close.current();
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      openSheets.splice(openSheets.indexOf(me), 1);
+    };
   }, []);
 
   // Swipe down to close. Native listeners, so the move can stop the page from scrolling.
@@ -259,7 +277,12 @@ export function Sheet({ onClose, children, tall = false, label }: { onClose: () 
       el.style.transition = animate ? "transform 0.22s cubic-bezier(0.2, 0.85, 0.25, 1)" : "none";
       el.style.transform = y ? `translateY(${y}px)` : "";
     };
+    let timer = 0;
     const start = (e: TouchEvent) => {
+      if (state === "drag") {
+        set(0, true);
+        noClickUntil = performance.now() + 400;
+      }
       state = "idle";
       if (e.touches.length !== 1) return;
       const target = e.target as HTMLElement;
@@ -293,7 +316,7 @@ export function Sheet({ onClose, children, tall = false, label }: { onClose: () 
         const speed = dy / Math.max(1, performance.now() - startT);
         if (e.type === "touchend" && (dy > Math.min(140, el.offsetHeight * 0.25) || (dy > 30 && speed > 0.6))) {
           set(el.offsetHeight, true);
-          window.setTimeout(() => close.current(), 200);
+          timer = window.setTimeout(() => close.current(), 200);
         } else set(0, true);
       }
       state = "idle";
@@ -310,6 +333,7 @@ export function Sheet({ onClose, children, tall = false, label }: { onClose: () 
     el.addEventListener("touchcancel", end);
     el.addEventListener("click", click, true);
     return () => {
+      window.clearTimeout(timer);
       el.removeEventListener("touchstart", start);
       el.removeEventListener("touchmove", move);
       el.removeEventListener("touchend", end);
@@ -332,7 +356,7 @@ export function Sheet({ onClose, children, tall = false, label }: { onClose: () 
         className={`anim-sheet mx-auto flex w-full max-w-md flex-col overflow-hidden rounded-t-[28px] border-t border-line bg-night-2 shadow-[0_-20px_60px_rgba(0,0,0,0.5)] ${tall ? "h-full" : "max-h-full"}`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="relative flex h-9 shrink-0 cursor-grab touch-none items-start justify-center pt-2.5">
+        <div className="relative flex h-11 shrink-0 cursor-grab touch-none items-start justify-center pt-2.5">
           <div className="h-1.5 w-10 rounded-full bg-white/20" />
           <button
             onClick={() => close.current()}
@@ -398,10 +422,11 @@ export function Toggle({ label, hint, value, onChange, disabled }: { label: stri
 
 /** Screen header for overlays: back button, title, optional action. */
 export function TopBar({ title, onBack, right }: { title: ReactNode; onBack: () => void; right?: ReactNode }) {
+  const t = useT();
   return (
     <header className="safe-top sticky top-0 z-20 bg-night/85 backdrop-blur-md">
       <div className="flex h-14 items-center gap-1 px-2">
-        <IconButton label="Back" onClick={onBack}>
+        <IconButton label={t("戻る", "Back")} onClick={onBack}>
           {Icon.back}
         </IconButton>
         <h1 className="min-w-0 flex-1 truncate text-lg font-black">{title}</h1>

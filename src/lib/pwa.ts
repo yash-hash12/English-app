@@ -57,7 +57,10 @@ export function initPwa() {
       const update = registerSW({
         immediate: true,
         onNeedRefresh: () => set({ needRefresh: true, update: () => void update(true) }),
-        onRegisteredSW: () => scheduleDictPrefetch(),
+        onRegisteredSW: (_url, reg) => {
+          scheduleDictPrefetch();
+          if (reg) watchForUpdates(reg);
+        },
       });
     });
   }
@@ -66,13 +69,38 @@ export function initPwa() {
 const PREFETCH_KEY = "oboe-andy:dict-offline";
 const VERSION = import.meta.env.VITE_BUILD_ID ?? "dev";
 
+/** Nothing is open that a reload would lose: no game, form or panel. */
+const idle = () => !history.state?.overlay && !document.querySelector('[role="dialog"]');
+
+/**
+ * A home-screen app can stay open in the background for days without reloading, so it would
+ * never see a new version. Look for one whenever it comes back to the front, and install a
+ * waiting one when it's put away with nothing open, so the next visit has it.
+ */
+function watchForUpdates(reg: ServiceWorkerRegistration) {
+  let checked = Date.now();
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      if (Date.now() - checked < 10 * 60_000) return;
+      checked = Date.now();
+      void reg.update().catch(() => undefined);
+    } else if (state.needRefresh && state.update && idle()) {
+      state.update();
+    }
+  });
+}
+
 /** Once the service worker is in control, quietly download every dictionary part for offline use. */
 function scheduleDictPrefetch() {
   if (localStorage.getItem(PREFETCH_KEY) === VERSION) return;
   const run = async () => {
     if (!navigator.onLine || !navigator.serviceWorker?.controller) return;
-    for (const l of LETTERS) await loadShard(l);
-    localStorage.setItem(PREFETCH_KEY, VERSION);
+    try {
+      for (const l of LETTERS) await loadShard(l);
+      localStorage.setItem(PREFETCH_KEY, VERSION); // only once every part arrived
+    } catch {
+      // Lost the connection: try again on the next launch.
+    }
   };
   const later = () => window.setTimeout(() => void run(), 4000);
   if (navigator.serviceWorker?.controller) later();

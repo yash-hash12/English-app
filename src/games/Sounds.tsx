@@ -62,7 +62,7 @@ function HearIt({ ss, onDone, onQuit }: { ss: SoundSet; onDone: SpecialProps["on
     }
   }, [started, quiz.i, q]);
 
-  if (!q) return null;
+  if (!q) return <EmptyGame game="sounds" text={t("このセットで出せる問題が足りませんでした。", "This set doesn't have enough pairs.")} onQuit={onQuit} />;
   const word = q.pair[q.play];
   const pick = (side: "a" | "b") => {
     const p = q.pair;
@@ -119,6 +119,7 @@ function HearIt({ ss, onDone, onQuit }: { ss: SoundSet; onDone: SpecialProps["on
       {!started && (
         <GameIntro
           game="sounds"
+          onQuit={onQuit}
           onStart={() => {
             setStarted(true);
             speak(qs[0].pair[qs[0].play], true);
@@ -204,10 +205,19 @@ function SayIt({ ss, onDone, onQuit }: { ss: SoundSet; onDone: SpecialProps["onD
   const [tries, setTries] = useState(0);
   const st = useRef({ score: 0, combo: 0, maxCombo: 0, correct: 0, results: {} as Record<string, boolean>, info: {} as Record<string, ResultInfo> });
   const stop = useRef<(() => void) | null>(null);
+  // Each tap on the mic is one attempt. Stopping the mic (Skip, the next word, leaving) makes the
+  // browser report "aborted" a moment later; that late answer belongs to an old attempt and is ignored.
+  const attempt = useRef(0);
   const q = qs[qi];
   const key = `say:${q.word}`;
 
-  useEffect(() => () => stop.current?.(), []);
+  const stopListening = () => {
+    attempt.current++;
+    stop.current?.();
+    stop.current = null;
+  };
+
+  useEffect(() => stopListening, []);
 
   const finishWord = (ok: boolean) => {
     const s = st.current;
@@ -217,7 +227,7 @@ function SayIt({ ss, onDone, onQuit }: { ss: SoundSet; onDone: SpecialProps["onD
   };
 
   const next = () => {
-    stop.current?.();
+    stopListening();
     if (qi + 1 >= qs.length) {
       const s = st.current;
       onDone({ score: s.score, correct: s.correct, total: qs.length, failed: false, results: s.results, info: s.info, maxCombo: s.maxCombo });
@@ -239,10 +249,13 @@ function SayIt({ ss, onDone, onQuit }: { ss: SoundSet; onDone: SpecialProps["onD
     if (phase === "listening") return;
     setPhase("listening");
     setHeard("");
+    const id = ++attempt.current;
     const l = listenOnce(5000);
     stop.current = l.stop;
     l.promise.then(
       (alts) => {
+        if (id !== attempt.current) return;
+        stop.current = null;
         const s = st.current;
         const top = alts[0];
         const right = says(top, q.word) || (alts.some((a) => says(a, q.word)) && !says(top, q.other));
@@ -270,6 +283,8 @@ function SayIt({ ss, onDone, onQuit }: { ss: SoundSet; onDone: SpecialProps["onD
         haptic.bad();
       },
       (err: Error) => {
+        if (id !== attempt.current) return;
+        stop.current = null;
         const code = err.message;
         if (code === "no-speech" || code === "aborted") {
           setPhase("unclear");
@@ -362,7 +377,7 @@ function SayIt({ ss, onDone, onQuit }: { ss: SoundSet; onDone: SpecialProps["onD
       )}
 
       {!started && (
-        <GameIntro game="sounds" onStart={() => setStarted(true)}>
+        <GameIntro game="sounds" onStart={() => setStarted(true)} onQuit={onQuit}>
           <b className="text-white">{t("マイクに向かって単語を言うと、スマホが何と聞き取ったか教えてくれます。", "Say the word to your phone and see what it heard.")}</b>{" "}
           {t("まずお手本を聞いてから言ってみよう。最初にマイクの許可を聞かれたら「許可」を押してね。", "Listen to the model first. If asked for microphone access, tap Allow.")}
         </GameIntro>

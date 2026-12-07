@@ -37,7 +37,8 @@ export default function WordSheet({ k, onClose }: { k: string; onClose: () => vo
   const found = w.found ? (markWord(w.found, w.text, idx) ?? w.found) : null;
   const ipa = w.ipa || entry?.i;
   const examples = w.ex?.length ? w.ex : (entry?.x ?? []);
-  const senses = (entry?.s ?? []).filter((s) => !w.ja.split("、").some((j) => s.startsWith(j)));
+  const myMeanings = w.ja.split("、").filter(Boolean);
+  const senses = (entry?.s ?? []).filter((s) => !myMeanings.some((j) => s.startsWith(j)));
 
   if (editing) return <EditWord k={k} onDone={() => setEditing(false)} />;
 
@@ -232,9 +233,9 @@ function EditWord({ k, onDone }: { k: string; onDone: () => void }) {
     onDone();
   };
   return (
-    <Sheet onClose={onDone} tall label={t("編集", "Edit")}>
+    <Sheet onClose={save} tall label={t("編集", "Edit")}>
       <div className="flex items-center gap-2">
-        <IconButton label={t("戻る", "Back")} onClick={onDone}>
+        <IconButton label={t("戻る", "Back")} onClick={save}>
           {Icon.back}
         </IconButton>
         <h2 className="flex-1 truncate text-2xl font-black">{w.text}</h2>

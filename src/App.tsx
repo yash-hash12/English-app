@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { loadIndex, type Index } from "./lib/dict";
 import { useT } from "./lib/i18n";
 import { usePwa } from "./lib/pwa";
-import { useProgress } from "./lib/store";
+import { saveProblem, useProgress } from "./lib/store";
 import { Ctx, type Route, type Tab } from "./context";
 import { Button, Fireflies, Icon, Logo, Toast } from "./components/ui";
 import WordSheet from "./components/WordSheet";
+import ErrorBoundary from "./components/ErrorBoundary";
 import UseItSheet from "./components/UseItSheet";
 import Today from "./screens/Today";
 import Words from "./screens/Words";
@@ -38,10 +39,16 @@ export default function App() {
     document.documentElement.lang = lang;
   }, [lang]);
 
+  // A quick double tap on "back" must not step back twice (out of the app, in a browser).
+  const leaving = useRef(false);
+
   // The phone's back gesture / browser back closes the overlay screen.
   useEffect(() => {
     if (history.state?.overlay) history.replaceState(null, ""); // left over from before a reload
-    const onPop = () => setOverlay(null);
+    const onPop = () => {
+      leaving.current = false;
+      setOverlay(null);
+    };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
@@ -50,7 +57,10 @@ export default function App() {
     setWord(null);
     setUseIt(null);
     if (r.name === "tab") {
-      if (history.state?.overlay) history.back();
+      if (history.state?.overlay && !leaving.current) {
+        leaving.current = true;
+        history.back();
+      }
       setOverlay(null);
       setTab(r.tab);
       return;
@@ -62,11 +72,20 @@ export default function App() {
   const back = useCallback(() => {
     setWord(null);
     setUseIt(null);
-    if (history.state?.overlay) history.back();
-    else setOverlay(null);
+    if (history.state?.overlay && !leaving.current) {
+      leaving.current = true;
+      history.back();
+    } else setOverlay(null);
   }, []);
   const showToast = useCallback((text: string) => setToast({ text, id: Date.now() }), []);
   const hideToast = useCallback(() => setToast(null), []);
+
+  // The phone stopped saving (full?): say so once. Today and Settings keep showing it.
+  const failing = saveProblem();
+  useEffect(() => {
+    if (failing) showToast(t("⚠️ 保存できませんでした", "⚠️ Couldn't save"));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [failing]);
 
   if (error)
     return (
@@ -101,10 +120,12 @@ export default function App() {
     <Ctx.Provider value={{ idx, go, back, toast: showToast, openWord: setWord, openUseIt: setUseIt }}>
       <div className="sky relative mx-auto flex h-full max-w-md flex-col overflow-hidden">
         <main className="relative flex-1 overflow-hidden">
-          {tab === "today" && <Today />}
-          {tab === "words" && <Words />}
-          {tab === "lists" && <Lists />}
-          {tab === "stats" && <Stats />}
+          <ErrorBoundary key={tab} inline>
+            {tab === "today" && <Today />}
+            {tab === "words" && <Words />}
+            {tab === "lists" && <Lists />}
+            {tab === "stats" && <Stats />}
+          </ErrorBoundary>
         </main>
 
         <nav className="safe-bottom pointer-events-none absolute inset-x-0 bottom-0 z-30 px-4 pb-3">
@@ -128,26 +149,40 @@ export default function App() {
 
         {overlay?.name === "add" && (
           <div className="sky absolute inset-0 z-40">
-            <AddWord initial={overlay.text} deck={overlay.deck} />
+            <ErrorBoundary key={overlayId} onBack={back}>
+              <AddWord initial={overlay.text} deck={overlay.deck} />
+            </ErrorBoundary>
           </div>
         )}
         {overlay?.name === "settings" && (
           <div className="sky absolute inset-0 z-40">
-            <Settings />
+            <ErrorBoundary key={overlayId} onBack={back}>
+              <Settings />
+            </ErrorBoundary>
           </div>
         )}
         {(overlay?.name === "game" || overlay?.name === "special") && (
           <div className="sky absolute inset-0 z-40">
-            <GameHost key={overlayId} route={overlay} />
+            <ErrorBoundary key={overlayId} onBack={back}>
+              <GameHost route={overlay} />
+            </ErrorBoundary>
           </div>
         )}
 
-        {word && <WordSheet k={word} onClose={() => setWord(null)} />}
-        {useIt && <UseItSheet k={useIt} onClose={() => setUseIt(null)} />}
+        {word && (
+          <ErrorBoundary key={word} onBack={() => setWord(null)}>
+            <WordSheet k={word} onClose={() => setWord(null)} />
+          </ErrorBoundary>
+        )}
+        {useIt && (
+          <ErrorBoundary key={useIt} onBack={() => setUseIt(null)}>
+            <UseItSheet k={useIt} onClose={() => setUseIt(null)} />
+          </ErrorBoundary>
+        )}
 
         {pwa.needRefresh && (
-          <div className="safe-top fixed inset-x-0 top-0 z-[65] flex justify-center px-4 pt-3">
-            <div className="anim-up glass flex items-center gap-3 rounded-2xl bg-night/90 py-2 pr-2 pl-4 text-sm font-bold">
+          <div className="safe-top pointer-events-none fixed inset-x-0 top-0 z-[65] flex justify-center px-4 pt-3">
+            <div className="anim-up glass pointer-events-auto flex items-center gap-3 rounded-2xl bg-night/90 py-2 pr-2 pl-4 text-sm font-bold">
               {t("新しいバージョンがあります", "A new version is ready")}
               <button onClick={() => pwa.update?.()} className="press grad-fire rounded-xl px-3 py-1.5 font-black text-ink">
                 {t("更新", "Update")}

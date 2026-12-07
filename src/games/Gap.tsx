@@ -58,7 +58,7 @@ export default function Gap({ session, onDone, onQuit }: GameProps) {
         onQuit={onQuit}
       />
     );
-  if (!q) return null;
+  if (!q) return <EmptyGame game="gap" text={t("このゲームで出せる問題が足りませんでした。", "There weren't enough words to make this game.")} onQuit={onQuit} />;
 
   const { item, gap } = q;
   const inflected = gap.target.toLowerCase() !== item.text.toLowerCase();
@@ -108,7 +108,7 @@ export default function Gap({ session, onDone, onQuit }: GameProps) {
       {quiz.picked && <NextBar ok={!!quiz.ok} onNext={quiz.next} />}
 
       {!started && (
-        <GameIntro game="gap" onStart={() => setStarted(true)}>
+        <GameIntro game="gap" onStart={() => setStarted(true)} onQuit={onQuit}>
           {t("例文の中から単語がひとつ消えています。", "One word is missing from each sentence. ")}
           <b className="text-white">{t("入る単語を選ぼう。", "Pick the word that fits.")}</b> {t("単語が文の中でどう使われるかが身につきます。", "You'll learn how words are really used.")}
         </GameIntro>

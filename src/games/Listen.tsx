@@ -27,7 +27,8 @@ function buildQuestions(s: Session): Q[] {
     // The first time a word comes up: pick what you heard. Later (or every other one): its meaning.
     const kind = seen.has(item.id) || i % 2 === 1 ? "meaning" : "word";
     seen.add(item.id);
-    const c = kind === "word" ? textChoices(s, item, 4) : meaningChoices(s, item, 4);
+    // Heard, not read: no two choices may sound the same (right / write).
+    const c = kind === "word" ? textChoices(s, item, 4, Math.random, true) : meaningChoices(s, item, 4, Math.random, true);
     return { item, kind, ...c };
   });
 }
@@ -50,7 +51,7 @@ export default function Listen({ session, onDone, onQuit }: GameProps) {
   }, [started, quiz.i, q]);
 
   if (!canSpeak()) return <EmptyGame game="listen" text={t("この端末では音声が使えないため、このゲームは遊べません。", "This device can't play speech, so this game isn't available.")} onQuit={onQuit} />;
-  if (!q) return null;
+  if (!q) return <EmptyGame game="listen" text={t("このゲームで出せる問題が足りませんでした。", "There weren't enough words to make this game.")} onQuit={onQuit} />;
 
   const pick = (c: string) => {
     quiz.answer(c, c === q.answer, { info: { text: q.item.text, ja: q.item.ja } });
@@ -103,6 +104,7 @@ export default function Listen({ session, onDone, onQuit }: GameProps) {
       {!started && (
         <GameIntro
           game="listen"
+          onQuit={onQuit}
           onStart={() => {
             setStarted(true);
             speak(qs[0].item.text, true);

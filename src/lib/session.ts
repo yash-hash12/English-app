@@ -40,6 +40,20 @@ export interface Session {
 export const shortJa = (j: string[]) => j.slice(0, 2).join("、");
 export const rowJa = (ja: string) => ja.split("；").slice(0, 2).join("、");
 
+/**
+ * The meaning the games show for one of Andy's words: his first few meanings, short enough
+ * to fit and not stand out next to the wrong choices (which have one or two).
+ */
+export function gameJa(ja: string): string {
+  let parts = ja
+    .split(/[、,，;；]/)
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .slice(0, 3);
+  while (parts.length > 1 && parts.join("、").length > 14) parts = parts.slice(0, -1);
+  return parts.join("、") || "?";
+}
+
 export function itemFromWord(k: string, w: MyWord, idx?: Index | null): Item {
   const ex: Ex[] = [];
   for (const s of w.mine ?? []) {
@@ -51,7 +65,7 @@ export function itemFromWord(k: string, w: MyWord, idx?: Index | null): Item {
     if (m) ex.push({ en: m, mine: true });
   }
   for (const [en, ja] of w.ex ?? []) ex.push({ en, ja });
-  return { id: k, text: w.text, ja: w.ja || "?", en: w.en, ipa: w.ipa, ex, phrase: /\s/.test(w.text.trim()) };
+  return { id: k, text: w.text, ja: gameJa(w.ja ?? ""), en: w.en, ipa: w.ipa, ex, phrase: /\s/.test(w.text.trim()) };
 }
 
 export function itemFromEntry(key: string, e: Entry): Item {

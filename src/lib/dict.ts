@@ -78,23 +78,28 @@ const shards = new Map<string, Promise<Record<string, Entry>>>();
 
 export const shardOf = (key: string) => (/^[a-z]/.test(key) ? key[0] : "_");
 
+/** One letter of the full dictionary. Fails (and is tried again next time) when it can't be loaded. */
 export function loadShard(letter: string): Promise<Record<string, Entry>> {
   let p = shards.get(letter);
   if (!p) {
-    p = fetch(`${BASE}data/dict/${letter}.json`)
-      .then((r) => (r.ok ? r.json() : {}))
-      .catch(() => {
-        shards.delete(letter);
-        return {};
-      });
+    p = fetch(`${BASE}data/dict/${letter}.json`).then((r) => {
+      if (!r.ok) throw new Error(`dictionary part ${letter}: HTTP ${r.status}`);
+      return r.json() as Promise<Record<string, Entry>>;
+    });
     shards.set(letter, p);
+    p.catch(() => shards.delete(letter));
   }
   return p;
 }
 
+/** A word's full entry, or null when there is none or it can't be loaded (offline). */
 export async function getEntry(key: string): Promise<Entry | null> {
-  const shard = await loadShard(shardOf(key));
-  return shard[key] ?? null;
+  try {
+    const shard = await loadShard(shardOf(key));
+    return shard[key] ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export const LETTERS = "abcdefghijklmnopqrstuvwxyz".split("");

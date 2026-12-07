@@ -2,14 +2,15 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { exportBackup, mergeBackup, parseBackup } from "../lib/backup";
 import { buildIndex, lemmaOf, search } from "../lib/dict";
-import { chunks, letterTiles } from "../lib/questions";
+import { chunks, letterTiles, meaningChoices, overlaps, soundsLike, textChoices } from "../lib/questions";
 import { seeded } from "../lib/random";
-import { LEVEL_SIZE, levelsOf } from "../lib/session";
+import { LEVEL_SIZE, gameJa, levelsOf, type Item, type Session } from "../lib/session";
 import { memoryHealth } from "../lib/memory";
 import { INTERVALS, MAX_BOX, grade } from "../lib/srs";
-import { addWords, defaultProgress, getProgress, recordGame, wordKey } from "../lib/store";
+import { addWords, defaultProgress, getProgress, normJa, recordGame, updateWord, wordKey } from "../lib/store";
 import { markWord, parseMarked } from "../lib/text";
 import { segsOf } from "../games/Spell";
+import { buildBoards } from "../games/Match";
 
 const raw = JSON.parse(readFileSync(new URL("../../public/data/index.json", import.meta.url), "utf8"));
 const idx = buildIndex(raw);
@@ -114,5 +115,86 @@ describe("game building blocks", () => {
     const lv = levelsOf("s1", words);
     expect(lv.map((l) => l.words.length)).toEqual([LEVEL_SIZE, 25]);
     expect(lv.flatMap((l) => l.words)).toEqual(words);
+  });
+});
+
+const item = (text: string, ja: string): Item => ({ id: wordKey(text), text, ja, ex: [], phrase: /\s/.test(text) });
+const round = (items: Item[], pool: Item[] = items): Session => ({ mode: "my", key: "", title: "", items, pool, difficulty: 0, idx, progress: defaultProgress() });
+
+describe("meanings", () => {
+  it("tidies several meanings typed by hand", () => {
+    expect(normJa("予約、 指定,予約；席、")).toBe("予約、指定、席");
+    expect(normJa("、、")).toBe("");
+  });
+  it("never lets an edit wipe out the meaning", () => {
+    addWords([{ text: "rather", ja: "むしろ", deck: "main" }]);
+    updateWord(wordKey("rather"), { ja: "むしろ、かなり、" });
+    expect(getProgress().words.rather.ja).toBe("むしろ、かなり");
+    updateWord(wordKey("rather"), { ja: " 、 " });
+    expect(getProgress().words.rather.ja).toBe("むしろ、かなり");
+  });
+  it("shows only a short meaning in games, however many he saved", () => {
+    const long = gameJa("予約、指定、席の確保、遠慮、保留、予約済み");
+    expect(long.split("、").length).toBeLessThanOrEqual(3);
+    expect(long.length).toBeLessThanOrEqual(14);
+    expect(gameJa("むしろ")).toBe("むしろ");
+    expect(gameJa("")).toBe("?");
+  });
+  it("sees meanings that share a term as the same", () => {
+    expect(overlaps("予約、指定", "予約")).toBe(true);
+    expect(overlaps("予約，指定", "指定")).toBe(true);
+    expect(overlaps("予約", "約束")).toBe(false);
+  });
+});
+
+describe("choices", () => {
+  const words = [
+    item("reservation", "予約、指定"),
+    item("booking", "予約"),
+    item("appointment", "約束、予約"),
+    item("promise", "約束"),
+    item("apple", "りんご"),
+    item("dog", "犬"),
+    item("cat", "猫"),
+  ];
+  it("never offers a wrong meaning that is also right", () => {
+    for (let n = 0; n < 30; n++) {
+      const { choices, answer } = meaningChoices(round(words), words[0], 4, seeded(n));
+      expect(choices).toHaveLength(4);
+      expect(choices.filter((c) => overlaps(c, answer))).toEqual([answer]);
+    }
+  });
+  it("never offers a wrong word that means the same", () => {
+    for (let n = 0; n < 30; n++) {
+      const { choices } = textChoices(round(words), words[1], 4, seeded(n));
+      expect(choices).toContain("booking");
+      expect(choices).not.toContain("reservation");
+      expect(choices).not.toContain("appointment");
+    }
+  });
+  it("never asks to tell apart words that sound the same", () => {
+    expect(soundsLike("right", "write")).toBe(true);
+    expect(soundsLike("Flour", "flower")).toBe(true);
+    expect(soundsLike("light", "right")).toBe(false);
+    const sounds = [item("right", "右、正しい"), item("write", "書く"), item("flower", "花"), item("flour", "小麦粉"), ...words];
+    for (let n = 0; n < 30; n++) {
+      const heard = textChoices(round(sounds), sounds[0], 4, seeded(n), true).choices;
+      expect(heard.filter((c) => soundsLike(c, "right"))).toEqual(["right"]);
+      const meaning = meaningChoices(round(sounds), sounds[3], 4, seeded(n), true).choices;
+      expect(meaning).not.toContain("花");
+    }
+  });
+  it("deals Match boards with no two cards that both fit", () => {
+    for (let n = 0; n < 20; n++) {
+      const boards = buildBoards(round(words.slice(0, 3), words));
+      expect(boards.length).toBeGreaterThan(0);
+      for (const b of boards) {
+        expect(b.length).toBeGreaterThanOrEqual(2);
+        for (const x of b) for (const y of b) if (x !== y) expect(overlaps(x.item.ja, y.item.ja)).toBe(false);
+      }
+    }
+    // Three words that all mean the same still make a playable board, topped up from his other words.
+    const boards = buildBoards(round(words.slice(0, 3), words));
+    expect(boards.flat().length).toBeGreaterThanOrEqual(4);
   });
 });
