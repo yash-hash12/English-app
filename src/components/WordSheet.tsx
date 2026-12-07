@@ -39,7 +39,7 @@ export default function WordSheet({ k, onClose }: { k: string; onClose: () => vo
   const examples = w.ex?.length ? w.ex : (entry?.x ?? []);
   const senses = (entry?.s ?? []).filter((s) => !w.ja.split("、").some((j) => s.startsWith(j)));
 
-  if (editing) return <EditWord k={k} onDone={() => setEditing(false)} onClose={onClose} />;
+  if (editing) return <EditWord k={k} onDone={() => setEditing(false)} />;
 
   return (
     <Sheet onClose={onClose} tall label={w.text}>
@@ -217,7 +217,7 @@ function Label({ children }: { children: React.ReactNode }) {
   return <div className="mb-2 px-1 text-[13px] font-extrabold tracking-[0.12em] text-mute uppercase">{children}</div>;
 }
 
-function EditWord({ k, onDone, onClose }: { k: string; onDone: () => void; onClose: () => void }) {
+function EditWord({ k, onDone }: { k: string; onDone: () => void }) {
   const t = useT();
   const p = useProgress();
   const w = p.words[k];
@@ -232,7 +232,7 @@ function EditWord({ k, onDone, onClose }: { k: string; onDone: () => void; onClo
     onDone();
   };
   return (
-    <Sheet onClose={onClose} tall label={t("編集", "Edit")}>
+    <Sheet onClose={onDone} tall label={t("編集", "Edit")}>
       <div className="flex items-center gap-2">
         <IconButton label={t("戻る", "Back")} onClick={onDone}>
           {Icon.back}

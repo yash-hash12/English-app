@@ -1,7 +1,8 @@
-import { useEffect, useState, type ButtonHTMLAttributes, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { sfx } from "../lib/audio";
 import { haptic } from "../lib/haptics";
 import { canSpeak, speak } from "../lib/speech";
+import { useT } from "../lib/i18n";
 import { parseMarked } from "../lib/text";
 
 // --- Icons -------------------------------------------------------------------
@@ -224,34 +225,135 @@ export const onEnter = (fn: () => void) => (e: ReactKeyboardEvent) => {
   fn();
 };
 
+/**
+ * A panel that slides up from the bottom. It always has a way out: the ✕ button, a swipe
+ * down (from the top bar, or anywhere while scrolled to the top), or a tap above it.
+ */
 export function Sheet({ onClose, children, tall = false, label }: { onClose: () => void; children: ReactNode; tall?: boolean; label?: string }) {
+  const t = useT();
   const area = useVisibleArea();
   const keyboard = !!area && window.innerHeight - area.height > 120;
+  const panel = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
+
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close.current();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, []);
+
+  // Swipe down to close. Native listeners, so the move can stop the page from scrolling.
+  useEffect(() => {
+    const el = panel.current;
+    if (!el) return;
+    let startX = 0;
+    let startY = 0;
+    let startT = 0;
+    let dy = 0;
+    let state: "idle" | "maybe" | "drag" | "scroll" = "idle";
+    let noClickUntil = 0;
+    const set = (y: number, animate: boolean) => {
+      el.style.animation = "none"; // the slide-in animation would otherwise pin the position
+      el.style.transition = animate ? "transform 0.22s cubic-bezier(0.2, 0.85, 0.25, 1)" : "none";
+      el.style.transform = y ? `translateY(${y}px)` : "";
+    };
+    const start = (e: TouchEvent) => {
+      state = "idle";
+      if (e.touches.length !== 1) return;
+      const target = e.target as HTMLElement;
+      const fromBar = !body.current?.contains(target);
+      const atTop = (body.current?.scrollTop ?? 0) <= 0;
+      // Fields keep their own gestures.
+      if (!target.closest("input, textarea, select, [data-nodrag]") && (fromBar || atTop)) state = "maybe";
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      startT = performance.now();
+      dy = 0;
+    };
+    const move = (e: TouchEvent) => {
+      if (state === "idle" || state === "scroll") return;
+      dy = e.touches[0].clientY - startY;
+      if (state === "maybe") {
+        const dx = Math.abs(e.touches[0].clientX - startX);
+        if (dy < -4 || dx > 8) {
+          state = "scroll"; // scrolling the content, or a sideways row of chips
+          return;
+        }
+        if (dy > 6 && dy > dx) state = "drag";
+        else return;
+      }
+      e.preventDefault();
+      set(Math.max(0, dy), false);
+    };
+    const end = (e: TouchEvent) => {
+      if (state === "drag") {
+        noClickUntil = performance.now() + 400; // the lift after a drag is not a tap
+        const speed = dy / Math.max(1, performance.now() - startT);
+        if (e.type === "touchend" && (dy > Math.min(140, el.offsetHeight * 0.25) || (dy > 30 && speed > 0.6))) {
+          set(el.offsetHeight, true);
+          window.setTimeout(() => close.current(), 200);
+        } else set(0, true);
+      }
+      state = "idle";
+    };
+    const click = (e: MouseEvent) => {
+      if (performance.now() < noClickUntil) {
+        e.stopPropagation();
+        e.preventDefault();
+      }
+    };
+    el.addEventListener("touchstart", start, { passive: true });
+    el.addEventListener("touchmove", move, { passive: false });
+    el.addEventListener("touchend", end);
+    el.addEventListener("touchcancel", end);
+    el.addEventListener("click", click, true);
+    return () => {
+      el.removeEventListener("touchstart", start);
+      el.removeEventListener("touchmove", move);
+      el.removeEventListener("touchend", end);
+      el.removeEventListener("touchcancel", end);
+      el.removeEventListener("click", click, true);
+    };
+  }, []);
+
   return (
     <div
-      className="fixed inset-x-0 top-0 z-50 flex h-full items-end justify-center bg-black/55 backdrop-blur-[2px]"
+      className={`fixed inset-x-0 top-0 z-50 flex h-full flex-col justify-end bg-black/55 backdrop-blur-[2px] ${keyboard ? "pt-2" : "pt-[calc(env(safe-area-inset-top)+44px)]"}`}
       style={area ? { top: area.top, height: area.height } : undefined}
-      onClick={onClose}
+      onClick={() => close.current()}
     >
       <div
+        ref={panel}
         role="dialog"
         aria-modal="true"
         aria-label={label}
-        className={`anim-sheet no-scrollbar w-full max-w-md overflow-y-auto rounded-t-[28px] border-t border-line bg-night-2 px-5 pt-3 shadow-[0_-20px_60px_rgba(0,0,0,0.5)] ${keyboard ? "pb-4" : "safe-bottom pb-6"} ${tall ? (keyboard ? "h-[96%]" : "h-[92%]") : keyboard ? "max-h-[96%]" : "max-h-[90%]"}`}
+        className={`anim-sheet mx-auto flex w-full max-w-md flex-col overflow-hidden rounded-t-[28px] border-t border-line bg-night-2 shadow-[0_-20px_60px_rgba(0,0,0,0.5)] ${tall ? "h-full" : "max-h-full"}`}
         onClick={(e) => e.stopPropagation()}
-        onFocus={(e) => {
-          // Once the keyboard is up, bring the field being typed in into view.
-          const el = e.target;
-          if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) window.setTimeout(() => el.scrollIntoView({ block: "nearest" }), 350);
-        }}
       >
-        <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-white/15" />
-        {children}
+        <div className="relative flex h-9 shrink-0 cursor-grab touch-none items-start justify-center pt-2.5">
+          <div className="h-1.5 w-10 rounded-full bg-white/20" />
+          <button
+            onClick={() => close.current()}
+            aria-label={t("閉じる", "Close")}
+            title={t("閉じる", "Close")}
+            className="press absolute top-1.5 right-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/8 text-white/70 active:bg-white/15 [&_svg]:h-5 [&_svg]:w-5"
+          >
+            {Icon.close}
+          </button>
+        </div>
+        <div
+          ref={body}
+          className={`no-scrollbar min-h-0 flex-1 overscroll-contain overflow-y-auto px-5 ${keyboard ? "pb-4" : "safe-bottom pb-6"}`}
+          onFocus={(e) => {
+            // Once the keyboard is up, bring the field being typed in into view.
+            const el = e.target;
+            if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) window.setTimeout(() => el.scrollIntoView({ block: "nearest" }), 350);
+          }}
+        >
+          {children}
+        </div>
       </div>
     </div>
   );

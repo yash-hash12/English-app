@@ -7,7 +7,7 @@ import { sourceOf } from "../lib/sources";
 import { addDeck, getProgress, MAIN_DECK, removeDeck, updateDeck, useProgress } from "../lib/store";
 import { deckName } from "../lib/words";
 import GamePicker from "../components/GamePicker";
-import { Button, Chip, GlowDot, Icon, IconButton, Section, Sheet, onEnter } from "../components/ui";
+import { Button, Chip, GlowDot, Icon, Section, Sheet, onEnter } from "../components/ui";
 import { INPUT } from "../components/WordSheet";
 
 type Filter = "all" | Status;
@@ -195,9 +195,6 @@ function DeckSheet({ id, onClose }: { id: string; onClose: (select?: string) => 
     <Sheet onClose={() => onClose()} label={t("デッキ", "Deck")}>
       <div className="flex items-center gap-2">
         <h2 className="flex-1 text-2xl font-black">{existing ? t("デッキを編集", "Edit deck") : t("新しいデッキ", "New deck")}</h2>
-        <IconButton label={t("閉じる", "Close")} onClick={() => onClose()}>
-          {Icon.close}
-        </IconButton>
       </div>
       <p className="mt-1 text-sm text-mute">{t("例：アニメ、ゲーム、TOEIC、旅行…", "e.g. Anime, Games, TOEIC, Travel…")}</p>
       <input value={name} onChange={(e) => setName(e.target.value)} onKeyDown={onEnter(save)} enterKeyHint="done" placeholder={t("デッキの名前", "Deck name")} className={`${INPUT} mt-4`} autoFocus={!existing} maxLength={24} aria-label={t("デッキの名前", "Deck name")} />
