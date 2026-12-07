@@ -7,7 +7,7 @@ import { sourceOf } from "../lib/sources";
 import { addDeck, getProgress, MAIN_DECK, removeDeck, updateDeck, useProgress } from "../lib/store";
 import { deckName } from "../lib/words";
 import GamePicker from "../components/GamePicker";
-import { Button, Chip, GlowDot, Icon, IconButton, Section, Sheet } from "../components/ui";
+import { Button, Chip, GlowDot, Icon, IconButton, Section, Sheet, onEnter } from "../components/ui";
 import { INPUT } from "../components/WordSheet";
 
 type Filter = "all" | Status;
@@ -200,21 +200,22 @@ function DeckSheet({ id, onClose }: { id: string; onClose: (select?: string) => 
         </IconButton>
       </div>
       <p className="mt-1 text-sm text-mute">{t("例：アニメ、ゲーム、TOEIC、旅行…", "e.g. Anime, Games, TOEIC, Travel…")}</p>
-      <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t("デッキの名前", "Deck name")} className={`${INPUT} mt-4`} autoFocus={!existing} maxLength={24} aria-label={t("デッキの名前", "Deck name")} />
-      <div className="mt-4 grid grid-cols-8 gap-2">
+      <input value={name} onChange={(e) => setName(e.target.value)} onKeyDown={onEnter(save)} enterKeyHint="done" placeholder={t("デッキの名前", "Deck name")} className={`${INPUT} mt-4`} autoFocus={!existing} maxLength={24} aria-label={t("デッキの名前", "Deck name")} />
+      <Button className="mt-3 w-full" disabled={!name.trim()} onClick={save}>
+        {existing ? t("保存", "Save") : t("作成", "Create")}
+      </Button>
+      <div className="mt-5 mb-2 px-1 text-[13px] font-extrabold tracking-[0.1em] text-mute uppercase">{t("アイコン", "Icon")}</div>
+      <div className="grid grid-cols-8 gap-2">
         {EMOJIS.map((e) => (
           <button key={e} onClick={() => setEmoji(e)} aria-pressed={emoji === e} className={`press flex aspect-square items-center justify-center rounded-xl text-xl ${emoji === e ? "bg-fire/25 ring-2 ring-fire" : "bg-white/6"}`}>
             {e}
           </button>
         ))}
       </div>
-      <Button className="mt-6 w-full" disabled={!name.trim()} onClick={save}>
-        {existing ? t("保存", "Save") : t("作成", "Create")}
-      </Button>
       {existing && existing.id !== MAIN_DECK && (
         <Button
           variant="danger"
-          className="mt-2 w-full"
+          className="mt-6 w-full"
           onClick={() => {
             if (!confirm) return setConfirm(true);
             removeDeck(existing.id);

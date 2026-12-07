@@ -1,4 +1,4 @@
-import { useEffect, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type ButtonHTMLAttributes, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { sfx } from "../lib/audio";
 import { haptic } from "../lib/haptics";
 import { canSpeak, speak } from "../lib/speech";
@@ -193,20 +193,62 @@ export function Segmented<T extends string | number>({ value, options, onChange 
 
 // --- Containers ----------------------------------------------------------------
 
+/**
+ * The part of the screen the keyboard leaves visible. On iPhone the keyboard covers fixed
+ * elements instead of resizing the page, so sheets fit themselves into this area.
+ */
+function useVisibleArea() {
+  const read = () => {
+    const vv = window.visualViewport;
+    return vv ? { top: Math.max(0, vv.offsetTop), height: vv.height } : null;
+  };
+  const [area, setArea] = useState(read);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const update = () => setArea(read());
+    vv.addEventListener("resize", update);
+    vv.addEventListener("scroll", update);
+    return () => {
+      vv.removeEventListener("resize", update);
+      vv.removeEventListener("scroll", update);
+    };
+  }, []);
+  return area;
+}
+
+/** Enter in a one-line field runs `fn`, but not the Enter that confirms Japanese input. */
+export const onEnter = (fn: () => void) => (e: ReactKeyboardEvent) => {
+  if (e.key !== "Enter" || e.nativeEvent.isComposing || e.keyCode === 229) return;
+  e.preventDefault();
+  fn();
+};
+
 export function Sheet({ onClose, children, tall = false, label }: { onClose: () => void; children: ReactNode; tall?: boolean; label?: string }) {
+  const area = useVisibleArea();
+  const keyboard = !!area && window.innerHeight - area.height > 120;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-[2px]" onClick={onClose}>
+    <div
+      className="fixed inset-x-0 top-0 z-50 flex h-full items-end justify-center bg-black/55 backdrop-blur-[2px]"
+      style={area ? { top: area.top, height: area.height } : undefined}
+      onClick={onClose}
+    >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={label}
-        className={`anim-sheet safe-bottom no-scrollbar w-full max-w-md overflow-y-auto rounded-t-[28px] border-t border-line bg-night-2 px-5 pt-3 pb-6 shadow-[0_-20px_60px_rgba(0,0,0,0.5)] ${tall ? "h-[92dvh]" : "max-h-[90dvh]"}`}
+        className={`anim-sheet no-scrollbar w-full max-w-md overflow-y-auto rounded-t-[28px] border-t border-line bg-night-2 px-5 pt-3 shadow-[0_-20px_60px_rgba(0,0,0,0.5)] ${keyboard ? "pb-4" : "safe-bottom pb-6"} ${tall ? (keyboard ? "h-[96%]" : "h-[92%]") : keyboard ? "max-h-[96%]" : "max-h-[90%]"}`}
         onClick={(e) => e.stopPropagation()}
+        onFocus={(e) => {
+          // Once the keyboard is up, bring the field being typed in into view.
+          const el = e.target;
+          if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) window.setTimeout(() => el.scrollIntoView({ block: "nearest" }), 350);
+        }}
       >
         <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-white/15" />
         {children}

@@ -8,7 +8,7 @@ import { MAX_BOX } from "../lib/srs";
 import { removeMySentence, removeWord, updateWord, useProgress } from "../lib/store";
 import { markWord } from "../lib/text";
 import { deckName, untilText } from "../lib/words";
-import { Button, Chip, GlowDot, Icon, IconButton, Sentence, Sheet, SpeakButton } from "./ui";
+import { Button, Chip, GlowDot, Icon, IconButton, Sentence, Sheet, SpeakButton, onEnter } from "./ui";
 
 /** Everything about one of Andy's words: meaning, memory, where he found it, his sentences. */
 export default function WordSheet({ k, onClose }: { k: string; onClose: () => void }) {
@@ -238,13 +238,16 @@ function EditWord({ k, onDone, onClose }: { k: string; onDone: () => void; onClo
           {Icon.back}
         </IconButton>
         <h2 className="flex-1 truncate text-2xl font-black">{w.text}</h2>
+        <button onClick={save} className="press shrink-0 rounded-2xl bg-fire px-4 py-2.5 text-sm font-black text-ink">
+          {t("保存", "Save")}
+        </button>
       </div>
       <Field label={t("意味（日本語）", "Meaning (Japanese)")}>
-        <input value={ja} onChange={(e) => setJa(e.target.value)} className={INPUT} />
+        <input value={ja} onChange={(e) => setJa(e.target.value)} onKeyDown={onEnter(save)} enterKeyHint="done" className={INPUT} />
         <div className="mt-1 text-xs text-mute">{t("「、」で区切ると複数の意味を入れられます", "Separate several meanings with 、")}</div>
       </Field>
       <Field label={t("英語の説明", "English definition")}>
-        <input value={en} onChange={(e) => setEn(e.target.value)} className={INPUT} autoCapitalize="off" />
+        <input value={en} onChange={(e) => setEn(e.target.value)} onKeyDown={onEnter(save)} enterKeyHint="done" className={INPUT} autoCapitalize="off" />
       </Field>
       <Field label={t("見つけた場所", "Where I found it")}>
         <div className="flex flex-wrap gap-2">
@@ -254,7 +257,7 @@ function EditWord({ k, onDone, onClose }: { k: string; onDone: () => void; onClo
             </Chip>
           ))}
         </div>
-        <input value={sourceNote} onChange={(e) => setSourceNote(e.target.value)} placeholder={t("例：ONE PIECE 12話", "e.g. ONE PIECE ep. 12")} className={`${INPUT} mt-2`} />
+        <input value={sourceNote} onChange={(e) => setSourceNote(e.target.value)} onKeyDown={onEnter(save)} enterKeyHint="done" placeholder={t("例：ONE PIECE 12話", "e.g. ONE PIECE ep. 12")} className={`${INPUT} mt-2`} />
       </Field>
       <Field label={t("見つけた英文", "The sentence I found it in")}>
         <textarea value={found} onChange={(e) => setFound(e.target.value)} rows={2} className={`${INPUT} resize-none`} autoCapitalize="sentences" />
