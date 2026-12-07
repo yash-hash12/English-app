@@ -241,6 +241,7 @@ function EditWord({ k, onDone, onClose }: { k: string; onDone: () => void; onClo
       </div>
       <Field label={t("意味（日本語）", "Meaning (Japanese)")}>
         <input value={ja} onChange={(e) => setJa(e.target.value)} className={INPUT} />
+        <div className="mt-1 text-xs text-mute">{t("「、」で区切ると複数の意味を入れられます", "Separate several meanings with 、")}</div>
       </Field>
       <Field label={t("英語の説明", "English definition")}>
         <input value={en} onChange={(e) => setEn(e.target.value)} className={INPUT} autoCapitalize="off" />

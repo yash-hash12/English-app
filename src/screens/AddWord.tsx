@@ -17,6 +17,8 @@ type Sel = { kind: "entry"; key: string; entry: Entry } | { kind: "custom"; text
 const memo = { source: "", sourceNote: "", deck: "" };
 const PHRASES = [...PHRASAL, ...COLLOC].map(phraseText).concat(EXPR.map((e) => e.w));
 
+const uniq = (xs: string[]) => [...new Set(xs.filter(Boolean))];
+
 export default function AddWord({ initial, deck: deckProp }: { initial?: string; deck?: string }) {
   const { back } = useApp();
   const t = useT();
@@ -50,6 +52,7 @@ function FindWord({ initial, deckProp }: { initial?: string; deckProp?: string }
   const [loading, setLoading] = useState(false);
   const [meanings, setMeanings] = useState<string[]>([]);
   const [customJa, setCustomJa] = useState("");
+  const [own, setOwn] = useState<string[]>([]); // meanings he wrote or picked from "more meanings"
   const [customEn, setCustomEn] = useState("");
   const [moreSenses, setMoreSenses] = useState(false);
   const [source, setSource] = useState(memo.source);
@@ -79,6 +82,8 @@ function FindWord({ initial, deckProp }: { initial?: string; deckProp?: string }
         if (e) {
           setSel({ kind: "entry", key: r.key, entry: e });
           setMeanings(e.j.slice(0, 2));
+          setOwn([]);
+          setCustomJa("");
         } else {
           setSel({ kind: "custom", text: r.w });
           setCustomJa(rowJa(r.ja));
@@ -102,13 +107,21 @@ function FindWord({ initial, deckProp }: { initial?: string; deckProp?: string }
     setShowNote(false);
     setCustomJa("");
     setMeanings([]);
+    setOwn([]);
     setMoreSenses(false);
     window.setTimeout(() => inputRef.current?.focus(), 50);
   };
 
   const text = sel ? (sel.kind === "entry" ? sel.entry.w : sel.text.trim()) : "";
   const existing = text ? p.words[wordKey(text)] : undefined;
-  const ja = sel?.kind === "entry" ? (customJa.trim() || meanings.join("、")) : customJa.trim();
+  // Dictionary meanings he tapped, his own ones, and whatever is still typed in the box.
+  const ja = sel?.kind === "entry" ? uniq([...meanings, customJa.trim()]).join("、") : customJa.trim();
+  const addOwn = (m: string) => {
+    const v = m.trim();
+    if (!v) return;
+    setMeanings((cur) => (cur.includes(v) ? cur : [...cur, v]));
+    setOwn((cur) => (cur.includes(v) || sel?.kind !== "entry" || sel.entry.j.includes(v) ? cur : [...cur, v]));
+  };
   const canAdd = !!text && !!ja && !existing && (sel?.kind !== "custom" || !hasJapanese(text));
   const foundMarked = found.trim() && text ? markWord(found, text, idx) : null;
 
@@ -227,16 +240,9 @@ function FindWord({ initial, deckProp }: { initial?: string; deckProp?: string }
               <>
                 <div className="mt-3 mb-2 text-xs font-extrabold tracking-[0.1em] text-mute uppercase">{t("覚えたい意味をタップ", "Tap the meaning(s) you want")}</div>
                 <div className="flex flex-wrap gap-2">
-                  {sel.entry.j.map((m) => (
-                    <Chip
-                      key={m}
-                      on={meanings.includes(m) && !customJa}
-                      onClick={() => {
-                        setCustomJa("");
-                        setMeanings((cur) => (cur.includes(m) ? cur.filter((x) => x !== m) : [...cur, m].slice(-3)));
-                      }}
-                    >
-                      <span className="jp">{m}</span>
+                  {[...sel.entry.j, ...own].map((m) => (
+                    <Chip key={m} on={meanings.includes(m)} onClick={() => setMeanings((cur) => (cur.includes(m) ? cur.filter((x) => x !== m) : [...cur, m]))}>
+                      <span className="jp">{own.includes(m) ? "✏️ " : ""}{m}</span>
                     </Chip>
                   ))}
                 </div>
@@ -248,13 +254,25 @@ function FindWord({ initial, deckProp }: { initial?: string; deckProp?: string }
                 {moreSenses && (
                   <div className="mt-2 flex flex-col gap-1.5">
                     {sel.entry.s!.map((s, i) => (
-                      <button key={i} onClick={() => setCustomJa(shortSense(s))} className="jp press rounded-xl bg-white/5 px-3 py-2 text-left text-[13px] text-white/85">
+                      <button key={i} onClick={() => addOwn(shortSense(s))} className="jp press rounded-xl bg-white/5 px-3 py-2 text-left text-[13px] text-white/85">
                         {s}
                       </button>
                     ))}
                   </div>
                 )}
-                <input value={customJa} onChange={(e) => setCustomJa(e.target.value)} placeholder={t("✏️ 自分で意味を書く（任意）", "✏️ Or write your own meaning")} className={`${INPUT} mt-3 py-2.5 text-[15px]`} aria-label={t("自分の意味", "My meaning")} />
+                <form
+                  className="mt-3 flex gap-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    addOwn(customJa);
+                    setCustomJa("");
+                  }}
+                >
+                  <input value={customJa} onChange={(e) => setCustomJa(e.target.value)} placeholder={t("✏️ 自分の意味を追加（任意）", "✏️ Add your own meaning")} className={`${INPUT} min-w-0 flex-1 py-2.5 text-[15px]`} aria-label={t("自分の意味", "My meaning")} enterKeyHint="done" />
+                  <button type="submit" disabled={!customJa.trim()} className="press shrink-0 rounded-2xl bg-fire px-4 text-sm font-black text-ink disabled:opacity-30">
+                    {t("追加", "Add")}
+                  </button>
+                </form>
                 {sel.entry.d && <div className="mt-3 text-sm leading-snug text-mute">{sel.entry.d}</div>}
                 {sel.entry.x?.[0] && (
                   <div className="mt-3 rounded-2xl bg-white/5 px-3.5 py-2.5">
