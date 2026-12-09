@@ -5,9 +5,9 @@ import { useT } from "../lib/i18n";
 import { glow, status } from "../lib/memory";
 import { SOURCES, sourceOf } from "../lib/sources";
 import { MAX_BOX } from "../lib/srs";
-import { removeMySentence, removeWord, updateWord, useProgress } from "../lib/store";
+import { getProgress, removeMySentence, removeWord, updateWord, useProgress } from "../lib/store";
 import { markWord } from "../lib/text";
-import { deckName, untilText } from "../lib/words";
+import { deckName, refreshedExamples, untilText } from "../lib/words";
 import CollocList from "./CollocList";
 import { Button, Chip, GlowDot, Icon, IconButton, Sentence, Sheet, SpeakButton, onEnter } from "./ui";
 
@@ -24,7 +24,13 @@ export default function WordSheet({ k, onClose }: { k: string; onClose: () => vo
 
   useEffect(() => {
     let live = true;
-    getEntry(k).then((e) => live && setEntry(e));
+    getEntry(k).then((e) => {
+      if (!live) return;
+      setEntry(e);
+      const saved = getProgress().words[k];
+      const ex = saved && refreshedExamples(saved, e);
+      if (ex) updateWord(k, { ex });
+    });
     return () => {
       live = false;
     };

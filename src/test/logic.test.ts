@@ -16,6 +16,7 @@ import { COLLOCS, COLLOC_SETS } from "../content/collocations";
 import { collocsFor, myCollocs } from "../lib/colloc";
 import { setsOf, specialProgress } from "../lib/special";
 import { normalize } from "../lib/store";
+import { refreshedExamples } from "../lib/words";
 
 const raw = JSON.parse(readFileSync(new URL("../../public/data/index.json", import.meta.url), "utf8"));
 const idx = buildIndex(raw);
@@ -245,5 +246,18 @@ describe("collocations", () => {
     const p = normalize({ stars: { "phrase:co1": 2, "colloc:co1": 1, "phrase:co3": 3, "phrase:pv1": 3 }, best: { "phrase:co2": 500, "colloc:co2": 300 } });
     expect(p.stars).toEqual({ "colloc:co1": 2, "colloc:co3": 3, "phrase:pv1": 3 });
     expect(p.best).toEqual({ "colloc:co2": 500 });
+  });
+});
+
+describe("saved examples", () => {
+  const entry = { w: "itch", j: ["かゆみ"], x: [["She had an {itch} to see her child.", "a"], ["My body {itches} all over.", "b"]] as [string, string][] };
+  const word = (ex: [string, string][], custom = false) => ({ text: "itch", ja: "かゆみ", deck: "main", ex, custom });
+  it("are replaced when the dictionary dropped one of them", () => {
+    expect(refreshedExamples(word([["She had an {itch} to see her child.", "a"], ["I go by {Itch}.", "c"]]), entry)).toEqual(entry.x);
+  });
+  it("are kept when they're all still in the dictionary, or the word is his own", () => {
+    expect(refreshedExamples(word([["My body {itches} all over.", "b"]]), entry)).toBeNull();
+    expect(refreshedExamples(word([["I go by {Itch}.", "c"]], true), entry)).toBeNull();
+    expect(refreshedExamples(word([["I go by {Itch}.", "c"]]), null)).toBeNull();
   });
 });

@@ -28,6 +28,16 @@ export function wordFromEntry(e: Entry, o: AddOptions = {}): Omit<MyWord, "added
   };
 }
 
+/**
+ * A saved word keeps a copy of its dictionary examples. When the dictionary has since dropped
+ * one of them (a bad example, like a name taken for the word), the fresh examples; else null.
+ */
+export function refreshedExamples(w: Omit<MyWord, "added">, e: Entry | null): [string, string][] | null {
+  if (w.custom || !w.ex?.length || !e?.x?.length) return null;
+  const fresh = new Set(e.x.map(([en]) => en));
+  return w.ex.every(([en]) => fresh.has(en)) ? null : e.x.slice(0, 3);
+}
+
 /** "in 3 days", "in 4 hours" — when a word will start to fade. */
 export function untilText(ms: number, t: T): string {
   const h = ms / 3600_000;
