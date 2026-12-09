@@ -21,8 +21,8 @@ export default defineConfig({
       includeManifestIcons: false, // the globPatterns below already list what's stored
       manifest: {
         id: BASE,
-        name: "覚え Andy",
-        short_name: "覚え Andy",
+        name: "覚えろ Andy",
+        short_name: "覚えろ Andy",
         description: "Andy's English words: save them, play with them, keep them.",
         lang: "ja",
         start_url: BASE,

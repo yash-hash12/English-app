@@ -1,6 +1,6 @@
 BEGIN:VCALENDAR
 VERSION:2.0
-PRODID:-//Oboe Andy//Daily reminder//JA
+PRODID:-//Oboero Andy//Daily reminder//JA
 CALSCALE:GREGORIAN
 METHOD:PUBLISH
 BEGIN:VEVENT
@@ -9,14 +9,14 @@ DTSTAMP:20261206T000000Z
 DTSTART:20261201T123000
 DURATION:PT10M
 RRULE:FREQ=DAILY
-SUMMARY:覚え Andy ✨ 英語の時間！
+SUMMARY:覚えろ Andy ✨ 英語の時間！
 DESCRIPTION:ホタルを光らせよう！ 5分だけ単語ゲームをし
  よう。\nTime for 5 minutes of English!\nhttps://yash-hash12.github.io/E
  nglish-app/
 URL:https://yash-hash12.github.io/English-app/
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:覚え Andy：英語の時間！
+DESCRIPTION:覚えろ Andy：英語の時間！
 TRIGGER:PT0M
 END:VALARM
 END:VEVENT

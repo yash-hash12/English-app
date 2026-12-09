@@ -1,4 +1,4 @@
-# 覚え Andy
+# 覚えろ Andy
 
 An English vocabulary app for Andy. He saves English words he comes across, keeps them in decks, and plays short games with them so he doesn't forget them. Menus are in Japanese or English.
 
@@ -10,7 +10,7 @@ It's a web app (PWA). Added to the iPhone home screen, it opens full screen like
 
 1. **Safari** で https://yash-hash12.github.io/English-app/ を開く
 2. 下の共有ボタン（□に↑）→「**ホーム画面に追加**」→「追加」
-3. ホーム画面の「覚え Andy」から開く
+3. ホーム画面の「覚えろ Andy」から開く
 
 Important:
 

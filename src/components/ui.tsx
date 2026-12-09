@@ -555,11 +555,11 @@ export function Fireflies({ n = 9, className = "" }: { n?: number; className?: s
   );
 }
 
-/** 覚え Andy wordmark. */
+/** 覚えろ Andy wordmark. */
 export function Logo({ className = "" }: { className?: string }) {
   return (
-    <span className={`inline-flex items-baseline gap-1.5 font-black tracking-tight ${className}`}>
-      <span className="jp text-grad">覚え</span>
+    <span className={`inline-flex items-baseline gap-1.5 font-black tracking-tight whitespace-nowrap ${className}`}>
+      <span className="jp text-grad">覚えろ</span>
       <span>Andy</span>
     </span>
   );

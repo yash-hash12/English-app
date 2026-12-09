@@ -71,7 +71,7 @@ export default function Today() {
             {t(hello, helloEn)}, <span className="text-white">Andy</span>
             {t("！", "!")}
           </div>
-          <Logo className="mt-0.5 text-[32px]" />
+          <Logo className="mt-0.5 text-[clamp(26px,8.2vw,32px)]" />
         </div>
         <div className="flex items-center gap-1">
           <div className="glass flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-black" title={t("連続日数", "Day streak")}>

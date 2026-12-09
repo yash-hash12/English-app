@@ -36,7 +36,7 @@ export default function Settings() {
     const file = backupFile();
     if (navigator.canShare?.({ files: [file] })) {
       try {
-        await navigator.share({ files: [file], title: "覚え Andy backup" });
+        await navigator.share({ files: [file], title: "覚えろ Andy backup" });
         done();
       } catch {
         /* cancelled */
@@ -68,7 +68,7 @@ export default function Settings() {
       setPaste(false);
       setPasted("");
     } catch (e) {
-      toast(e instanceof BackupError && e.message === "not-ours" ? t("覚え Andy のバックアップではありません", "That's not a 覚え Andy backup") : t("読み込めませんでした", "Couldn't read that"));
+      toast(e instanceof BackupError && e.message === "not-ours" ? t("覚えろ Andy のバックアップではありません", "That's not a 覚えろ Andy backup") : t("読み込めませんでした", "Couldn't read that"));
     }
   };
 
@@ -230,7 +230,7 @@ export default function Settings() {
 
         <Section title={t("クレジット", "Credits")}>
           <div className="glass rounded-2xl px-4 py-3 text-xs leading-relaxed text-mute">
-            <p className="font-bold text-white/85">覚え Andy · v{import.meta.env.VITE_BUILD_ID}</p>
+            <p className="font-bold text-white/85">覚えろ Andy · v{import.meta.env.VITE_BUILD_ID}</p>
             <ul className="mt-2 flex flex-col gap-1.5">
               <li>{t("日本語訳", "Japanese meanings")}: EJDict-hand (public domain)</li>
               <li>{t("英語の説明", "English definitions")}: WordNet 3.1 © Princeton University (WordNet License)</li>
