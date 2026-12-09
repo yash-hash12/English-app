@@ -859,9 +859,17 @@ def main():
         form2[f].add(lemma)
 
     # ---- examples from Tatoeba ----
+    # Words that are also the first names Tatoeba uses all the time.
+    NAME_WORDS = {"tom", "mary", "jack", "john", "bill", "mike", "ken", "bob", "pat", "sam", "jane", "peter", "will", "rose", "frank", "mark", "ray", "dick", "sue", "jim", "joe", "ted", "tim", "don", "ron", "nick", "max"}
     print("loading tatoeba…")
     pairs = load_pairs()
     print("pairs:", len(pairs))
+    # How often a word is written with a capital in mid-sentence: "Itch" almost never, "China" nearly always.
+    caps, lows = collections.Counter(), collections.Counter()
+    for en, _ in pairs:
+        for t in TOKEN.findall(en)[1:]:
+            (caps if t[0].isupper() else lows)[t.lower()] += 1
+    capital_share = lambda w: caps[w] / max(1, caps[w] + lows[w])
     phrase_keys = {k for k in chosen if " " in k}
     max_len = max(len(k.split()) for k in phrase_keys)
     best = collections.defaultdict(list)  # key -> heap of (score, n, en, ja)
@@ -890,6 +898,18 @@ def main():
                     if k in phrase_keys:
                         cands.append((k, i, i + L, head == t))
         for lem, a, b, exact in cands:
+            # A capital in mid-sentence on a lower-case word is a name: "I go by {Itch}." Not after
+            # a quote or a full stop ('"{Nope}."'), and not in an acronym ("your {ID}").
+            t0 = toks[a]
+            if "’" in (en[spans[a][0] - 1: spans[a][0]] + en[spans[b - 1][1]: spans[b - 1][1] + 1]):  # "{don}’t"
+                continue
+            if t0[0].isupper() and lem in NAME_WORDS:  # "{Tom} said…", "{Bill} is here."
+                continue
+            if (a > 0 and b - a == 1 and t0[0].isupper() and not (t0.isupper() and len(t0) > 1)
+                    and not re.search(r'[.!?:"“”\'‘’(]\s*$', en[: spans[a][0]])
+                    and DISPLAY.get(lem, chosen[lem][0])[:1].islower()
+                    and capital_share(t0.lower()) < 0.85):  # but "Thanksgiving", "China" are words
+                continue
             others = [zz for j, zz in enumerate(zs) if j < a or j >= b]
             hard = min(others) if others else 6.0
             score = min(hard, 5.6) * 1.6 - abs(n - 7) * 0.35 + (0.7 if exact else 0) - (0.4 if toks[0][0].islower() else 0)
