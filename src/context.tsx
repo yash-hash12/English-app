@@ -77,7 +77,8 @@ export const GAMES: Record<GameId, GameMeta> = {
   gap: { name: ["穴うめ", "Fill the gap"], glyph: "穴", tagline: ["文に入る単語はどれ？", "Which word fits the sentence?"], from: "#6cc4ff", to: "#2fd39b" },
   sounds: { name: ["発音トレーニング", "Sounds"], glyph: "音", tagline: ["L と R など、似た音を聞き分ける", "Hear L vs R and other tricky sounds"], from: "#c6f05a", to: "#2fb98c" },
   trap: { name: ["カタカナの罠", "Katakana traps"], glyph: "罠", tagline: ["英語では通じないカタカナ語", "Katakana words that aren't English"], from: "#ff6b81", to: "#ffb057" },
-  phrase: { name: ["フレーズ", "Phrases"], glyph: "句", tagline: ["give up、make a mistake…", "give up, make a mistake…"], from: "#a993ff", to: "#ff8fc7" },
+  phrase: { name: ["フレーズ", "Phrases"], glyph: "句", tagline: ["give up、pick up…", "give up, pick up…"], from: "#a993ff", to: "#ff8fc7" },
+  colloc: { name: ["コロケーション", "Collocations"], glyph: "組", tagline: ["make a mistake、heavy rain…", "make a mistake, heavy rain…"], from: "#3ee0d0", to: "#5b7cff" },
 };
 
 export const DECK_GAMES: DeckGame[] = ["slice", "stack", "spell", "match", "listen", "gap"];

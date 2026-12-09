@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "../context";
-import { COLLOC, EXPR, PHRASAL, phraseText } from "../content/phrases";
+import { COLLOCS } from "../content/collocations";
+import { EXPR, PHRASAL, phraseText } from "../content/phrases";
 import { getEntry, hasJapanese, lookAlikes, search, type Entry, type Row } from "../lib/dict";
 import { useT, type T } from "../lib/i18n";
 import { rowJa } from "../lib/session";
@@ -9,13 +10,14 @@ import { addWords, MAIN_DECK, useProgress, wordKey, type MyWord } from "../lib/s
 import { extractCandidates, findPhrases, markWord, type Candidate } from "../lib/text";
 import { deckName, wordFromEntry } from "../lib/words";
 import { Button, Chip, Icon, Segmented, Sentence, SpeakButton, TopBar, onEnter } from "../components/ui";
+import CollocList from "../components/CollocList";
 import { INPUT } from "../components/WordSheet";
 
 type Sel = { kind: "entry"; key: string; entry: Entry } | { kind: "custom"; text: string };
 
 // Remembered while the app is open, so adding several words from one episode is quick.
 const memo = { source: "", sourceNote: "", deck: "" };
-const PHRASES = [...PHRASAL, ...COLLOC].map(phraseText).concat(EXPR.map((e) => e.w));
+const PHRASES = [...PHRASAL.map(phraseText), ...COLLOCS.map((c) => c.c), ...EXPR.map((e) => e.w)];
 
 const uniq = (xs: string[]) => [...new Set(xs.filter(Boolean))];
 
@@ -289,6 +291,8 @@ function FindWord({ initial, deckProp }: { initial?: string; deckProp?: string }
             )}
           </div>
 
+          {sel.kind === "entry" && <CollocList key={sel.key} word={text} deck={deck} limit={2} />}
+
           {existing ? (
             <div className="mt-4 rounded-2xl bg-mint/10 px-4 py-3 text-center text-sm font-bold text-mint">
               {t("もう単語帳に入っています", "Already in your words")}
@@ -398,7 +402,7 @@ function Tips({ t }: { t: T }) {
     ["🔎", "英語でも日本語でも検索できます（例：reserve / 予約）", "Search in English or Japanese (e.g. reserve / 予約)"],
     ["🔤", "went → go のように、変化した形でも見つかります", "Changed forms work too: went → go"],
     ["📋", "歌詞やメッセージを貼り付けると、まとめて拾えます", "Paste lyrics or a message to pick up several words"],
-    ["🧩", "give up、by the way などのフレーズも入っています", "Phrases like give up and by the way are included"],
+    ["🧩", "give up、heavy rain などのフレーズも入っています", "Phrases like give up and heavy rain are included"],
   ];
   return (
     <div className="mt-6 flex flex-col gap-2">

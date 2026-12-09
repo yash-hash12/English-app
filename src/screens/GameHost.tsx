@@ -15,10 +15,11 @@ import Gap from "../games/Gap";
 import Sounds from "../games/Sounds";
 import Trap from "../games/Trap";
 import Phrase from "../games/Phrase";
+import Colloc from "../games/Colloc";
 import Results from "./Results";
 
 const DECK: Record<DeckGame, ComponentType<GameProps>> = { slice: Slice, stack: Stack, spell: Spell, match: Match, listen: Listen, gap: Gap };
-const SPECIAL: Record<SpecialGame, ComponentType<SpecialProps>> = { sounds: Sounds, trap: Trap, phrase: Phrase };
+const SPECIAL: Record<SpecialGame, ComponentType<SpecialProps>> = { sounds: Sounds, trap: Trap, phrase: Phrase, colloc: Colloc };
 
 export type GameRoute = Extract<Route, { name: "game" | "special" }>;
 
@@ -108,7 +109,8 @@ export default function GameHost({ route }: { route: GameRoute }) {
     if (route.name === "special") {
       const [base, mode] = route.set.split(":");
       const sets = setsOf(route.game);
-      const nextSet = sets[sets.indexOf(base) + 1];
+      const at = sets.indexOf(base);
+      const nextSet = at >= 0 ? sets[at + 1] : undefined; // "My words" has no next set
       if (nextSet) onNext = () => go({ name: "special", game: route.game, set: mode ? `${nextSet}:${mode}` : nextSet });
     }
     return <Results route={route} session={session} result={final.result} stars={final.stars} xp={final.xp} relit={final.relit} onDone={back} onAgain={again} onNext={onNext} />;

@@ -8,6 +8,7 @@ import { MAX_BOX } from "../lib/srs";
 import { removeMySentence, removeWord, updateWord, useProgress } from "../lib/store";
 import { markWord } from "../lib/text";
 import { deckName, untilText } from "../lib/words";
+import CollocList from "./CollocList";
 import { Button, Chip, GlowDot, Icon, IconButton, Sentence, Sheet, SpeakButton, onEnter } from "./ui";
 
 /** Everything about one of Andy's words: meaning, memory, where he found it, his sentences. */
@@ -152,6 +153,8 @@ export default function WordSheet({ k, onClose }: { k: string; onClose: () => vo
           <div className="glass rounded-2xl px-4 py-3 text-[15px] italic">{entry.e}</div>
         </div>
       )}
+
+      <CollocList word={w.text} deck={w.deck} />
 
       {senses.length > 0 && (
         <div className="mt-5">

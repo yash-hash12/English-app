@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { GAMES, useApp, type GameResult } from "../context";
+import { MINE, collocSet } from "../content/collocations";
 import { phraseSet } from "../content/phrases";
 import { soundSet } from "../content/sounds";
 import { sfx } from "../lib/audio";
@@ -71,6 +72,7 @@ export default function Results({
     if (game === "sounds") sub = `${t(...(soundSet(base)?.name ?? ["", ""]))} · ${mode === "say" ? t("言ってみる", "Say it") : t("聞き分け", "Listen")}`;
     if (game === "trap") sub = `${t("セット", "Set")} ${trapSet(base)?.n ?? ""}`;
     if (game === "phrase") sub = t(...(phraseSet(base)?.name ?? ["", ""]));
+    if (game === "colloc") sub = base === MINE ? t("自分の単語から", "From my words") : t(...(collocSet(base)?.name ?? ["", ""]));
   }
 
   return (

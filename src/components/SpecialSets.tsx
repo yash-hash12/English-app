@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { GAMES, useApp } from "../context";
+import { COLLOC_SETS, GROUPS, MINE, type CollocGroup } from "../content/collocations";
 import { PHRASE_SETS } from "../content/phrases";
 import { SOUND_SETS } from "../content/sounds";
+import { MIN_MINE, myCollocs } from "../lib/colloc";
 import { useT } from "../lib/i18n";
 import type { SpecialGame } from "../lib/session";
 import { TRAP_SETS, specialProgress, specialStars } from "../lib/special";
@@ -9,9 +11,9 @@ import { canListen, canSpeak } from "../lib/speech";
 import { useProgress } from "../lib/store";
 import { Icon, Sheet, Stars } from "./ui";
 
-const ORDER: SpecialGame[] = ["sounds", "trap", "phrase"];
+const ORDER: SpecialGame[] = ["colloc", "sounds", "trap", "phrase"];
 
-/** The three special trainings: sounds (minimal pairs), katakana traps and phrases. */
+/** The special trainings: collocations, sounds (minimal pairs), katakana traps and phrasal verbs. */
 export default function SpecialSets({ layout = "row" }: { layout?: "row" | "stack" }) {
   const t = useT();
   const p = useProgress();
@@ -36,18 +38,19 @@ export default function SpecialSets({ layout = "row" }: { layout?: "row" | "stac
                 <span className="mt-0.5 text-[11px] leading-snug font-bold text-white/90">{t(...m.tagline)}</span>
                 <span className={`${layout === "row" ? "mt-auto" : "mt-1.5"} text-xs font-black text-white/95`}>
                   ★ {got} / {max}
+                  {g === "colloc" && !got && <span className="ml-1.5 rounded-full bg-white/90 px-1.5 py-px text-[10px] text-ink">NEW</span>}
                 </span>
               </div>
             </button>
           );
         })}
       </div>
-      {open && <SetSheet game={open} onClose={() => setOpen(null)} />}
+      {open && <SetSheet key={open} game={open} onClose={() => setOpen(null)} onSwitch={setOpen} />}
     </>
   );
 }
 
-function SetSheet({ game, onClose }: { game: SpecialGame; onClose: () => void }) {
+function SetSheet({ game, onClose, onSwitch }: { game: SpecialGame; onClose: () => void; onSwitch: (g: SpecialGame) => void }) {
   const t = useT();
   const { go } = useApp();
   const p = useProgress();
@@ -134,22 +137,20 @@ function SetSheet({ game, onClose }: { game: SpecialGame; onClose: () => void })
         <>
           <p className="mt-4 text-sm leading-relaxed text-white/85">
             {t(
-              "英語は「組み合わせ」で覚えるのが近道。give up（諦める）や make a mistake（間違える）など、よく使う形を練習しよう。",
-              "English is easier in chunks. Practise common pairs like give up and make a mistake.",
+              "動詞に up や out をつけると、別の意味になります。give up（諦める）や pick up（拾う）など、よく使う句動詞を練習しよう。",
+              "A verb plus up, out or off can mean something new. Practise common phrasal verbs like give up and pick up.",
             )}
           </p>
           <div className="mt-4 flex flex-col gap-2.5">
             {PHRASE_SETS.map((s) => (
               <button key={s.id} onClick={() => start(s.id)} className="press glass flex items-center gap-3 rounded-2xl p-3 text-left">
-                <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-lg font-black ${s.kind === "phrasal" ? "bg-violet/20 text-violet" : "bg-pink/20 text-pink"}`}>
-                  {s.kind === "phrasal" ? "↗" : "+"}
-                </span>
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet/20 text-lg font-black text-violet">↗</span>
                 <div className="min-w-0 flex-1">
                   <div className="font-extrabold">{t(...s.name)}</div>
                   <div className="truncate text-xs text-mute">
                     {s.items
                       .slice(0, 4)
-                      .map((x) => ("p" in x ? `${x.v} ${x.p}` : `${x.v} ${x.o}`))
+                      .map((x) => `${x.v} ${x.p}`)
                       .join(" · ")}
                   </div>
                 </div>
@@ -157,8 +158,73 @@ function SetSheet({ game, onClose }: { game: SpecialGame; onClose: () => void })
               </button>
             ))}
           </div>
+          {/* The word partners used to be here. */}
+          <button onClick={() => onSwitch("colloc")} className="press mt-4 w-full rounded-2xl bg-white/5 px-4 py-3 text-left text-sm font-bold text-white/85">
+            {t("make a mistake などの組み合わせは「コロケーション」にあります →", "Pairs like make a mistake are in Collocations →")}
+          </button>
         </>
       )}
+
+      {game === "colloc" && <CollocSets start={start} />}
     </Sheet>
+  );
+}
+
+const GROUP_LOOK: Record<CollocGroup, { glyph: string; className: string }> = {
+  verb: { glyph: "動", className: "bg-pink/20 text-pink" },
+  adj: { glyph: "形", className: "bg-amber/20 text-amber" },
+  prep: { glyph: "前", className: "bg-sky/20 text-sky" },
+  work: { glyph: "仕", className: "bg-mint/20 text-mint" },
+};
+
+function CollocSets({ start }: { start: (set: string) => void }) {
+  const t = useT();
+  const { idx } = useApp();
+  const p = useProgress();
+  const mine = useMemo(() => myCollocs(p, idx).length, [p, idx]);
+  const ready = mine >= MIN_MINE;
+  return (
+    <>
+      <p className="mt-4 text-sm leading-relaxed text-white/85">
+        {t(
+          "コロケーションは、よく一緒に使う単語の組み合わせ。「大雨」は heavy rain、「薬を飲む」は take medicine。日本語のまま訳すと通じないことが多いので、セットで覚えよう。",
+          "Collocations are words that usually go together: heavy rain, take medicine. Word-for-word translations often sound wrong, so learn them as a pair.",
+        )}
+      </p>
+      <button onClick={() => start(MINE)} disabled={!ready} className="press mt-4 flex w-full items-center gap-3 rounded-2xl bg-fire/8 p-3 text-left ring-1 ring-fire/25 disabled:opacity-60">
+        <span className="jp flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-fire/20 text-lg font-black text-fire">自</span>
+        <div className="min-w-0 flex-1">
+          <div className="font-extrabold">{t("自分の単語から", "From my words")}</div>
+          <div className="text-xs leading-snug text-mute">
+            {ready
+              ? t(`単語帳の単語に合う組み合わせ ${mine}個から出題`, `${mine} that go with words you saved`)
+              : t("単語を追加すると、その単語に合う組み合わせでここに練習ができます", "Add words, and the pairs that go with them show up here")}
+          </div>
+        </div>
+        {ready && <Stars n={specialStars(p, "colloc", MINE)} className="text-sm" />}
+      </button>
+      {GROUPS.map((g) => (
+        <div key={g.id} className="mt-5" role="group" aria-label={t(...g.name)}>
+          <div className="mb-2 px-1 text-xs font-extrabold tracking-[0.12em] text-mute uppercase">{t(...g.name)}</div>
+          <div className="flex flex-col gap-2.5">
+            {COLLOC_SETS.filter((s) => s.group === g.id).map((s) => (
+              <button key={s.id} onClick={() => start(s.id)} className="press glass flex items-center gap-3 rounded-2xl p-3 text-left">
+                <span className={`jp flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-lg font-black ${GROUP_LOOK[g.id].className}`}>{GROUP_LOOK[g.id].glyph}</span>
+                <div className="min-w-0 flex-1">
+                  <div className="font-extrabold">{t(...s.name)}</div>
+                  <div className="truncate text-xs text-mute">
+                    {s.items
+                      .slice(0, 4)
+                      .map((x) => x.c)
+                      .join(" · ")}
+                  </div>
+                </div>
+                <Stars n={specialStars(p, "colloc", s.id)} className="text-sm" />
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </>
   );
 }

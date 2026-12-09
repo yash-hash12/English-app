@@ -94,6 +94,18 @@ export const defaultProgress = (): Progress => ({
   installDismissed: false,
 });
 
+/** The word partners ("make a mistake") moved from Phrases to Collocations: their stars go too. */
+function movedSets(m: Record<string, number> | undefined): Record<string, number> {
+  const out = { ...(m ?? {}) };
+  for (const [k, v] of Object.entries(out)) {
+    const set = /^phrase:(co\d+)$/.exec(k)?.[1];
+    if (!set) continue;
+    out[`colloc:${set}`] = Math.max(out[`colloc:${set}`] ?? 0, v);
+    delete out[k];
+  }
+  return out;
+}
+
 /** Fill in fields missing from older saves or imported backups. */
 export function normalize(p: Partial<Progress>): Progress {
   const d = defaultProgress();
@@ -110,8 +122,8 @@ export function normalize(p: Partial<Progress>): Progress {
     words,
     decks,
     srs: p.srs ?? {},
-    stars: p.stars ?? {},
-    best: p.best ?? {},
+    stars: movedSets(p.stars),
+    best: movedSets(p.best),
     streak: { ...d.streak, ...(p.streak ?? {}) },
     days: p.days ?? {},
     stats: { ...d.stats, ...(p.stats ?? {}) },

@@ -1,5 +1,6 @@
-// The special training sets (sounds, katakana traps, phrases) and their stars.
+// The special training sets (sounds, katakana traps, phrases, collocations) and their stars.
 import { TRAPS, TRAP_LEVEL_SIZE, type Trap } from "../content/katakana";
+import { COLLOC_SETS } from "../content/collocations";
 import { PHRASE_SETS } from "../content/phrases";
 import { SOUND_SETS } from "../content/sounds";
 import { seeded, shuffle } from "./random";
@@ -28,9 +29,11 @@ export function specialStars(p: Progress, game: SpecialGame, set: string): numbe
   return p.stars[specialKey(game, set)] ?? 0;
 }
 
+/** The fixed sets of a training, in order ("My words" isn't one: it changes with his words). */
 export function setsOf(game: SpecialGame): string[] {
   if (game === "sounds") return SOUND_SETS.map((s) => s.id);
   if (game === "trap") return TRAP_SETS.map((s) => s.id);
+  if (game === "colloc") return COLLOC_SETS.map((s) => s.id);
   return PHRASE_SETS.map((s) => s.id);
 }
 

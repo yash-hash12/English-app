@@ -23,7 +23,7 @@ export interface Item {
 }
 
 export type DeckGame = "slice" | "stack" | "spell" | "match" | "listen" | "gap";
-export type SpecialGame = "sounds" | "trap" | "phrase";
+export type SpecialGame = "sounds" | "trap" | "phrase" | "colloc";
 export type GameId = DeckGame | SpecialGame;
 
 export interface Session {

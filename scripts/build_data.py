@@ -457,9 +457,10 @@ def short_meanings(raw, n=3):
     return out
 
 
-# --- Hand-written phrases (shared with the app's Phrases game) -----------------------------
+# --- Hand-written phrases and collocations (shared with the app's Phrases and Collocations trainings) ---
 
 PHRASES = os.path.join(ROOT, "src", "content", "phrases.json")
+COLLOCATIONS = os.path.join(ROOT, "src", "content", "collocations.json")
 
 
 def to_marked(s):
@@ -479,9 +480,9 @@ def load_phrases():
     for p in d["phrasal"]:
         k = f'{p["v"]} {p["p"]}'
         out[k] = (k, split(p["ja"]), p.get("en"), [to_marked(p["x"][0]), p["x"][1]])
-    for c in d["colloc"]:
-        k = f'{c["v"]} {c["o"]}'
-        out[k] = (k, split(c["ja"]), None, [to_marked(c["x"][0]), c["x"][1]])
+    for s in json.load(open(COLLOCATIONS, encoding="utf-8"))["sets"]:
+        for c in s["items"]:
+            out[c["c"].lower()] = (c["c"], split(c["ja"]), None, [to_marked(c["x"][0]), c["x"][1]])
     for e in d["expr"]:
         out[e["w"].lower()] = (e["w"], e["ja"][:3], None, [e["x"][0], e["x"][1]])
     return out

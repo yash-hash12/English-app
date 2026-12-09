@@ -46,9 +46,10 @@ Important:
 
 **Special training**
 
+- **Collocations**: words that go together, 150 of them in 15 sets: verb + noun (*make a mistake*, *take medicine*), adjective + noun (*heavy rain*, *high fever*), prepositions (*good at*, *on time*) and work English (*attend a meeting*). Pick the word that fits the sentence. A "My words" set mixes the collocations that go with words Andy saved. Word panels and Add word list them under "Goes with", one tap to add, and the dictionary can find them.
 - **Sounds**: minimal pairs (L/R, B/V, TH/S…). Hear which word was said, or say the word aloud ("Say it" depends on the browser supporting speech recognition).
 - **Katakana traps**: does the katakana word mean the same in English? (マンション, サイン, クーラー…) If not, what do English speakers say?
-- **Phrases**: phrasal verbs (*give up*, *pick up*) and word partners (*make a mistake*, *take a photo*).
+- **Phrases**: phrasal verbs (*give up*, *pick up*).
 
 **Built-in lists**: the New General Service List (NGSL, the most useful 2,800 words, in 5 stages) and the TOEIC Service List, split into small levels.
 
@@ -86,7 +87,7 @@ Other scripts:
 - `npm run reminders` regenerates the calendar reminder files in `public/reminders/`.
 - `scripts/fetch-sources.sh` then `python3 scripts/build_data.py` rebuild the word database in `public/data/` from the open sources below. The downloads go to `sources/`, which is not committed.
 
-Hand-made content lives in `src/content/`: katakana traps, sound pairs, phrases.
+Hand-made content lives in `src/content/`: katakana traps, sound pairs, phrases, collocations. Each collocation's wrong choices were checked against the Tatoeba sentences and read in their sentence, to leave out any that would also be correct.
 
 ## Credits and licences
 

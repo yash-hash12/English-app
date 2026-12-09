@@ -11,6 +11,11 @@ import { addWords, defaultProgress, getProgress, normJa, recordGame, updateWord,
 import { markWord, parseMarked } from "../lib/text";
 import { segsOf } from "../games/Spell";
 import { buildBoards } from "../games/Match";
+import { buildCollocQuestions } from "../games/Colloc";
+import { COLLOCS, COLLOC_SETS } from "../content/collocations";
+import { collocsFor, myCollocs } from "../lib/colloc";
+import { setsOf, specialProgress } from "../lib/special";
+import { normalize } from "../lib/store";
 
 const raw = JSON.parse(readFileSync(new URL("../../public/data/index.json", import.meta.url), "utf8"));
 const idx = buildIndex(raw);
@@ -196,5 +201,49 @@ describe("choices", () => {
     // Three words that all mean the same still make a playable board, topped up from his other words.
     const boards = buildBoards(round(words.slice(0, 3), words));
     expect(boards.flat().length).toBeGreaterThanOrEqual(4);
+  });
+});
+
+describe("collocations", () => {
+  const names = (word: string) => collocsFor(word, idx).map((c) => c.c);
+  it("go with the words they use, in any form, in the order of the sets", () => {
+    expect(names("rain")).toEqual(expect.arrayContaining(["heavy rain", "light rain"]));
+    expect(names("tooth")).toContain("brush your teeth");
+    expect(names("teeth")).toContain("brush your teeth");
+    expect(names("make")[0]).toBe("make a mistake");
+    expect(names("at")).toEqual(expect.arrayContaining(["good at", "at night", "look at"]));
+  });
+  it("don't link through little words, unrelated base forms or whole phrases", () => {
+    expect(names("a")).toEqual([]);
+    expect(names("good")).toContain("good at");
+    expect(names("good")).not.toContain("do your best"); // best is not "good" here
+    expect(names("give up")).toEqual([]);
+    expect(names("")).toEqual([]);
+  });
+  it("'My words' gathers saved collocations and the ones that go with saved words", () => {
+    const p = { ...defaultProgress(), words: { rain: { text: "rain", ja: "雨", deck: "main", added: 1 }, "heavy rain": { text: "heavy rain", ja: "大雨", deck: "main", added: 2 }, "take a test": { text: "take a test", ja: "", deck: "main", added: 3 } } };
+    const mine = myCollocs(p, idx).map((c) => c.c);
+    expect(mine).toEqual(expect.arrayContaining(["heavy rain", "light rain", "take a test"]));
+    expect(new Set(mine).size).toBe(mine.length);
+  });
+  it("make questions with four different choices, capitalised when the gap starts the sentence", () => {
+    const qs = buildCollocQuestions(COLLOCS);
+    expect(qs.length).toBe(COLLOCS.length);
+    for (const q of qs) {
+      expect(new Set(q.choices).size).toBe(4);
+      expect(q.choices).toContain(q.answer);
+    }
+    expect(qs.find((q) => q.text === "take a look")?.answer).toBe("Take");
+    expect(qs.find((q) => q.text === "heavy rain")?.answer).toBe("heavy");
+  });
+  it("count every set's stars, but not the changing 'My words' set", () => {
+    expect(setsOf("colloc")).toEqual(COLLOC_SETS.map((s) => s.id));
+    const p = { ...defaultProgress(), stars: { "colloc:co1": 3, "colloc:mine": 3 } };
+    expect(specialProgress(p, "colloc")).toEqual([3, COLLOC_SETS.length * 3]);
+  });
+  it("take the stars earned when the word partners were in Phrases", () => {
+    const p = normalize({ stars: { "phrase:co1": 2, "colloc:co1": 1, "phrase:co3": 3, "phrase:pv1": 3 }, best: { "phrase:co2": 500, "colloc:co2": 300 } });
+    expect(p.stars).toEqual({ "colloc:co1": 2, "colloc:co3": 3, "phrase:pv1": 3 });
+    expect(p.best).toEqual({ "colloc:co2": 500 });
   });
 });
