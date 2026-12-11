@@ -153,25 +153,34 @@ export default function Match({ session, onDone, onQuit }: GameProps) {
           const isSel = sel?.pair === c.pair && sel.side === c.side;
           const isWrong = wrong.some((w) => w.pair === c.pair && w.side === c.side);
           const isDone = matched.has(c.pair);
-          const base =
-            c.side === "en"
+          const base = isDone
+            ? "scale-95 border border-mint/30 bg-mint/10 text-mint"
+            : c.side === "en"
               ? "bg-gradient-to-b from-[#fffdf3] to-[#e7e0c6] text-ink shadow-[0_5px_0_#c9c0a3]"
               : "border border-pink/25 bg-gradient-to-b from-pink/20 to-violet/5 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]";
           return (
-            <button
-              key={`${c.pair}${c.side}`}
-              data-pair={c.pair}
-              data-side={c.side}
-              onClick={() => choose(c)}
-              disabled={isDone}
-              className={`press flex min-h-20 items-center justify-center rounded-2xl px-1.5 text-center break-words transition duration-300 ${base} ${isSel ? "scale-[1.04] ring-4 ring-pink" : ""} ${isWrong ? "anim-shake ring-4 ring-rose" : ""} ${isDone ? "scale-90 opacity-0" : ""}`}
-            >
-              {c.side === "en" ? (
-                <span className={`leading-tight font-black ${enSize(p.item.text)}`}>{p.item.text}</span>
-              ) : (
-                <span className="jp line-clamp-3 text-[13px] leading-tight font-extrabold">{p.item.ja}</span>
-              )}
-            </button>
+            // The wrapper takes the board's entrance animation, so the card's own shake isn't overridden by it.
+            <div key={`${c.pair}${c.side}`} className="flex">
+              <button
+                data-pair={c.pair}
+                data-side={c.side}
+                data-done={isDone || undefined}
+                onClick={() => choose(c)}
+                disabled={isDone}
+                className={`press relative flex min-h-20 flex-1 items-center justify-center rounded-2xl px-1.5 text-center break-words transition duration-300 ${base} ${isSel ? "scale-[1.04] ring-4 ring-pink" : ""} ${isWrong ? "anim-shake ring-4 ring-rose" : ""}`}
+              >
+                {isDone && (
+                  <span aria-hidden className="absolute top-1.5 right-2 text-xs font-black">
+                    ✓
+                  </span>
+                )}
+                {c.side === "en" ? (
+                  <span className={`leading-tight font-black ${enSize(p.item.text)} ${isDone ? "opacity-70" : ""}`}>{p.item.text}</span>
+                ) : (
+                  <span className={`jp line-clamp-3 text-[13px] leading-tight font-extrabold ${isDone ? "opacity-70" : ""}`}>{p.item.ja}</span>
+                )}
+              </button>
+            </div>
           );
         })}
       </div>
