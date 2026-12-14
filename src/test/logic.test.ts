@@ -27,13 +27,28 @@ describe("memory (spaced repetition)", () => {
     const a = grade(undefined, true, now);
     expect(a.box).toBe(1);
     expect(a.due).toBe(now + INTERVALS[1]);
-    const crammed = grade(a, true, now + 1000); // not due yet: no climb
+    const crammed = grade(a, true, now + 1000); // not due yet: no climb, and the date stays
     expect(crammed.box).toBe(1);
+    expect(crammed.due).toBe(a.due);
+    expect(crammed.right).toBe(2);
     const b = grade(a, true, a.due);
     expect(b.box).toBe(2);
     const c = grade(b, false, b.due);
     expect(c.box).toBe(1);
     expect(c.wrong).toBe(1);
+  });
+  it("a word that comes up in every game still climbs, on schedule", () => {
+    // Always right, played every day: early answers mustn't keep pushing its review back.
+    const DAY = 86400_000;
+    let r = grade(undefined, true, 0);
+    const level: Record<number, number> = {};
+    for (let day = 1; day <= 120; day++) {
+      r = grade(r, true, day * DAY);
+      level[day] = r.box;
+    }
+    expect(level[7]).toBe(4); // reviewed after 4 h, 1 day, 3 days: now every week
+    expect(level[30]).toBe(6); // every month
+    expect(level[120]).toBe(MAX_BOX); // every 3 months
   });
   it("scores memory 0% for words never practised and 100% for fully learned ones", () => {
     const now = 1_000_000;

@@ -1,7 +1,9 @@
 // Leitner-style spaced repetition, shown in the app as fireflies that glow and fade.
-// box 0 = never seen; 1..7 = increasingly well known. A word answered correctly
-// climbs a box (only once it's due, so cramming doesn't inflate it); a mistake
-// drops it back to box 1 so it returns soon.
+// box 0 = never seen; 1..7 = increasingly well known. A word answered correctly once
+// it's due climbs a box; a mistake drops it back to box 1 so it returns soon.
+// A right answer before it's due (the word turned up in a game anyway) is practice: it
+// changes neither the box nor the review date. Pushing the date back each time would
+// keep a word that comes up often from ever being due, so it could never climb.
 
 export interface SrsRecord {
   box: number;
@@ -21,7 +23,8 @@ export function grade(rec: SrsRecord | undefined, correct: boolean, now: number)
   const r = rec ? { ...rec } : newRecord();
   if (correct) {
     r.right++;
-    if (r.box === 0 || now >= r.due) r.box = Math.min(MAX_BOX, r.box + 1);
+    if (r.box > 0 && now < r.due) return r; // practice before it's due: the plan stays
+    r.box = Math.min(MAX_BOX, r.box + 1);
   } else {
     r.wrong++;
     r.box = 1;
