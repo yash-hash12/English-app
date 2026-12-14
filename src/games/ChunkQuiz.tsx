@@ -27,7 +27,7 @@ const infoOf = (q: ChunkQ): ResultInfo => ({ text: q.text, ja: q.ja, add: { text
 export function ChunkQuiz({ game, questions, intro, onDone, onQuit }: { game: SpecialGame; questions: ChunkQ[]; intro: ReactNode; onDone: (r: GameResult) => void; onQuit: () => void }) {
   const t = useT();
   const [started, setStarted] = useState(false);
-  const quiz = useQuiz(questions, (q) => q.key, onDone, { autoNext: 2000 });
+  const quiz = useQuiz(questions, (q) => q.key, onDone);
   const q = quiz.q;
   if (!q) return <EmptyGame game={game} text={t("このゲームで出せる問題が足りませんでした。", "There weren't enough words to make this game.")} onQuit={onQuit} />;
 

@@ -46,7 +46,7 @@ export default function Trap({ set, onDone, onQuit }: SpecialProps) {
   const ts = trapSet(set);
   const qs = useMemo<Q[]>(() => shuffle(ts?.items ?? []).map((trap) => ({ trap, options: trap.real ? [] : optionsFor(trap) })), [ts]);
   const [started, setStarted] = useState(false);
-  const quiz = useQuiz(qs, (q) => `trap:${q.trap.id}`, onDone, { autoNext: 0 });
+  const quiz = useQuiz(qs, (q) => `trap:${q.trap.id}`, onDone);
   const q = quiz.q;
 
   if (!ts) return <EmptyGame game="trap" text={t("このセットは見つかりませんでした。", "This set wasn't found.")} onQuit={onQuit} />;

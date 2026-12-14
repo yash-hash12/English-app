@@ -52,7 +52,7 @@ function HearIt({ ss, onDone, onQuit }: { ss: SoundSet; onDone: SpecialProps["on
   const t = useT();
   const qs = useMemo<HearQ[]>(() => shuffle(ss.pairs).slice(0, 10).map((pair) => ({ pair, play: Math.random() < 0.5 ? "a" : "b" })), [ss]);
   const [started, setStarted] = useState(false);
-  const quiz = useQuiz(qs, (q) => pairKey(q.pair), (r) => onDone({ ...r, stars: hearStars(r) }), { autoNext: 1700 });
+  const quiz = useQuiz(qs, (q) => pairKey(q.pair), (r) => onDone({ ...r, stars: hearStars(r) }));
   const q = quiz.q;
 
   useEffect(() => {
@@ -303,14 +303,6 @@ function SayIt({ ss, onDone, onQuit }: { ss: SoundSet; onDone: SpecialProps["onD
       },
     );
   };
-
-  // A right answer moves on by itself.
-  useEffect(() => {
-    if (phase !== "right") return;
-    const timer = setTimeout(next, 1600);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase]);
 
   const out = tries >= 3;
   const done = phase === "right";

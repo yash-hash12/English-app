@@ -1,6 +1,6 @@
 // Pieces every game shares: the top bar, the "how to play" card, teaching notes, answer
 // buttons, and a small engine for the quiz-style games (one question at a time).
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 import { GAMES, type GameResult, type ResultInfo } from "../context";
 import { sfx } from "../lib/audio";
 import { haptic } from "../lib/haptics";
@@ -179,9 +179,10 @@ interface QuizEntry<Q> {
 /**
  * The flow of a quiz-style game: one question at a time, points and combos, and every
  * missed question asked once more at the end (that try doesn't change the result).
+ * Every answer, right or wrong, waits for "Next": Andy moves on when he has taken it in.
  */
-export function useQuiz<Q>(questions: Q[], keyOf: (q: Q) => string, onDone: (r: GameResult) => void, opts: { retry?: boolean; autoNext?: number } = {}) {
-  const { retry = true, autoNext = 1300 } = opts;
+export function useQuiz<Q>(questions: Q[], keyOf: (q: Q) => string, onDone: (r: GameResult) => void, opts: { retry?: boolean } = {}) {
+  const { retry = true } = opts;
   const queue = useRef<QuizEntry<Q>[]>(questions.map((q) => ({ q, retry: false })));
   const st = useRef({ score: 0, combo: 0, maxCombo: 0, correct: 0, results: {} as Record<string, boolean>, info: {} as Record<string, ResultInfo> });
   const [i, setI] = useState(0);
@@ -236,13 +237,6 @@ export function useQuiz<Q>(questions: Q[], keyOf: (q: Q) => string, onDone: (r: 
     setOk(right);
     render((n) => n + 1);
   };
-
-  // Right answers move on by themselves; after a mistake Andy taps "Next" when he's read the note.
-  useEffect(() => {
-    if (ok !== true || !autoNext) return;
-    const timer = setTimeout(next, autoNext);
-    return () => clearTimeout(timer);
-  }, [ok, next, autoNext]);
 
   return {
     i,

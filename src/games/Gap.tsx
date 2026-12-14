@@ -44,7 +44,7 @@ export default function Gap({ session, onDone, onQuit }: GameProps) {
   const { jaHints } = useProgress().settings;
   const qs = useMemo(() => buildQuestions(session), [session]);
   const [started, setStarted] = useState(false);
-  const quiz = useQuiz(qs, (q) => q.item.id, onDone, { autoNext: 2200 });
+  const quiz = useQuiz(qs, (q) => q.item.id, onDone);
   const q = quiz.q;
 
   if (!qs.length)

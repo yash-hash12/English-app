@@ -44,6 +44,8 @@ Important:
 | Listen | Hear a word, then pick it or its meaning |
 | Fill the gap | Pick the word that completes an example sentence |
 
+In the quiz games, every answer stays on screen until he taps 次へ, so he can take in the word and its meaning first.
+
 **Special training**
 
 - **Collocations**: words that go together, 150 of them in 15 sets: verb + noun (*make a mistake*, *take medicine*), adjective + noun (*heavy rain*, *high fever*), prepositions (*good at*, *on time*) and work English (*attend a meeting*). Pick the word that fits the sentence. A "My words" set mixes the collocations that go with words Andy saved. Word panels and Add word list them under "Goes with", one tap to add, and the dictionary can find them.
@@ -56,6 +58,7 @@ Important:
 **Other**
 
 - Japanese or English menus, US or UK voice, speaking speed.
+- Sound effects: a chime for a right answer, a buzzer for a wrong one. Like the spoken words, they play even with the iPhone in silent mode (Safari's audio session API, iOS 16.4+). 設定 → 効果音 turns them off.
 - Daily reminder: iPhone web apps can't send their own notifications, so Settings offers a calendar file. Adding it to the Calendar app gives a daily alert at the chosen time.
 - Backup as a file or as text, restored by merging or replacing.
 
