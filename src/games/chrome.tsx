@@ -88,8 +88,8 @@ export function GameIntro({ game, children, onStart, onQuit, extra }: { game: Ga
       <button
         onClick={() => {
           sfx.unlock();
-          primeSpeech();
           sfx.tap();
+          primeSpeech();
           haptic.tap();
           onStart();
         }}

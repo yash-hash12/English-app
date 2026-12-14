@@ -251,9 +251,9 @@ export default function Slice({ session, onDone, onQuit }: GameProps) {
         burst(tl.x, tl.y, combo >= 5 ? ["#f3ff9a", "#d7f75b", "#fffbe0"] : ["#d7f75b", "#5ee6b0", "#ffc857"], 20);
         floats.push({ text: `+${pts}${mult > 1 ? ` ×${mult}` : ""}`, x: tl.x, y: tl.y - HH - 10, life: 1, color: "#e9ff8f" });
         good = `${item.text} = ${item.ja}`;
-        speak(item.text);
         sfx.slice(combo);
         haptic.tap();
+        speak(item.text); // after the slice sound
         resolve(now);
       } else {
         clean = false;
@@ -272,9 +272,9 @@ export default function Slice({ session, onDone, onQuit }: GameProps) {
       const item = current!;
       results[item.id] = false;
       note = t(`正解は ${item.text}（${item.ja}）`, `It was ${item.text} (${item.ja})`);
-      speak(item.text);
       resolve(now);
       lose(now);
+      speak(item.text); // after the buzzer
       push();
     }
 

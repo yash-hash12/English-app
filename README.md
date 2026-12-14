@@ -58,7 +58,7 @@ In the quiz games, every answer stays on screen until he taps 次へ, so he can 
 **Other**
 
 - Japanese or English menus, US or UK voice, speaking speed.
-- Sound effects: a chime for a right answer, a buzzer for a wrong one. Like the spoken words, they play even with the iPhone in silent mode (Safari's audio session API, iOS 16.4+). 設定 → 効果音 turns them off.
+- Sound effects: a chime for a right answer, a buzzer for a wrong one. Like the spoken words, they play even with the iPhone in silent mode (Safari's audio session API, iOS 16.4+). A sound and a spoken word take turns, since on an iPhone speech ducks or cuts off any sound under it. 設定 → 効果音 turns them off.
 - Daily reminder: iPhone web apps can't send their own notifications, so Settings offers a calendar file. Adding it to the Calendar app gives a daily alert at the chosen time.
 - Backup as a file or as text, restored by merging or replacing.
 

@@ -7,6 +7,7 @@ const node = <T extends object>(o: T) => ({ ...o, connect: <N>(next: N) => next 
 
 class FakeContext {
   static made: FakeContext[] = [];
+  static notes = 0;
   state = "suspended";
   currentTime = 0;
   sampleRate = 48000;
@@ -28,7 +29,7 @@ class FakeContext {
     this.state = "closed";
     return Promise.resolve();
   }
-  createOscillator = () => node({ type: "", frequency: param(), start() {}, stop() {} });
+  createOscillator = () => (FakeContext.notes++, node({ type: "", frequency: param(), start() {}, stop() {} }));
   createGain = () => node({ gain: param() });
   createBiquadFilter = () => node({ type: "", frequency: param(), Q: param() });
   createBuffer = (_channels: number, length: number) => ({ getChannelData: () => new Float32Array(length) });
@@ -43,22 +44,48 @@ const doc = {
   },
 };
 
+// The phone's voice: records what it was asked to say.
+const said: string[] = [];
+const synth = {
+  speaking: false,
+  pending: false,
+  onvoiceschanged: null as unknown,
+  getVoices: () => [],
+  speak: (u: { text: string }) => void said.push(u.text),
+  cancel: () => {},
+};
+
 async function load(session: { type: string } | undefined = { type: "auto" }) {
   vi.resetModules();
   FakeContext.made = [];
+  FakeContext.notes = 0;
   onVisible = null;
+  said.length = 0;
+  synth.speaking = false;
   vi.stubGlobal("navigator", session ? { audioSession: session } : {});
   vi.stubGlobal("window", { AudioContext: FakeContext });
   vi.stubGlobal("document", doc);
-  const { sfx } = await import("../lib/audio");
+  vi.stubGlobal("speechSynthesis", synth);
+  vi.stubGlobal(
+    "SpeechSynthesisUtterance",
+    class {
+      lang = "";
+      rate = 1;
+      voice = null;
+      constructor(public text: string) {}
+    },
+  );
+  const { sfx, quietIn } = await import("../lib/audio");
+  const { speak } = await import("../lib/speech");
   const { updateSettings } = await import("../lib/store");
-  return { sfx, updateSettings, session };
+  return { sfx, quietIn, speak, updateSettings, session };
 }
 
 beforeEach(() => {
   doc.visibilityState = "visible";
 });
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -120,5 +147,64 @@ describe("sound effects on an iPhone", () => {
     const { sfx } = await load(undefined);
     expect(() => sfx.correct()).not.toThrow();
     expect(FakeContext.made).toHaveLength(1);
+  });
+});
+
+describe("sound effects and spoken words take turns", () => {
+  it("a word after an answer sound waits until the sound has finished", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const { sfx, quietIn, speak } = await load();
+    sfx.correct();
+    const ring = quietIn();
+    expect(ring).toBeGreaterThan(150);
+    expect(ring).toBeLessThan(400); // short: the word follows quickly
+    speak("apple", true);
+    expect(said).toEqual([]);
+    vi.advanceTimersByTime(ring + 5);
+    expect(said).toEqual(["apple"]);
+  });
+
+  it("the buzzer is short too", async () => {
+    const { sfx, quietIn } = await load();
+    sfx.wrong();
+    expect(quietIn()).toBeLessThan(400);
+  });
+
+  it("with nothing playing, or only a tap's click, the word is said at once", async () => {
+    const { sfx, speak } = await load();
+    speak("apple", true);
+    expect(said).toEqual(["apple"]);
+    sfx.tap();
+    speak("banana", true);
+    expect(said).toEqual(["apple", "banana"]);
+  });
+
+  it("the newest word wins while waiting", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const { sfx, speak } = await load();
+    sfx.correct();
+    speak("apple", true);
+    speak("banana", true);
+    vi.advanceTimersByTime(1000);
+    expect(said).toEqual(["banana"]);
+  });
+
+  it("no click, and no waking the sound, while a word is being said", async () => {
+    const { sfx } = await load();
+    synth.speaking = true;
+    sfx.unlock();
+    sfx.tap();
+    expect(FakeContext.made).toHaveLength(0);
+    expect(FakeContext.notes).toBe(0);
+    synth.speaking = false;
+    sfx.tap();
+    expect(FakeContext.notes).toBe(1);
+  });
+
+  it("answer sounds still play during a word (they matter more than a click)", async () => {
+    const { sfx } = await load();
+    synth.speaking = true;
+    sfx.correct();
+    expect(FakeContext.notes).toBe(2);
   });
 });

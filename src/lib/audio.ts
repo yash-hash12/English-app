@@ -40,6 +40,19 @@ function ac(): AudioContext | null {
   }
 }
 
+// When the effects playing now have died away (performance.now() ms). Speech waits for this:
+// on an iPhone a spoken word ducks or cuts off any sound under it, so the two take turns.
+let quietAt = 0;
+const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+const ringFor = (sec: number) => {
+  quietAt = Math.max(quietAt, now() + sec * 1000);
+};
+/** Milliseconds until the sound effects playing now have finished (0 when quiet). */
+export const quietIn = () => Math.max(0, quietAt - now());
+
+/** A word is being said (or about to be): small sounds keep out of its way. */
+const speaking = () => typeof speechSynthesis !== "undefined" && (speechSynthesis.speaking || speechSynthesis.pending);
+
 // Back from another app or the lock screen, an iPhone can leave the sound "interrupted" for good,
 // whatever resume() says. Start afresh with the next sound instead (normally a tap, which allows it).
 if (typeof document !== "undefined")
@@ -65,6 +78,7 @@ function tone(freq: number, dur: number, type: OscillatorType = "sine", vol = 0.
   o.connect(g).connect(a.destination);
   o.start(t);
   o.stop(t + dur + 0.05);
+  ringFor(delay + dur * 0.6);
 }
 
 /** A held note with a flat top, softened by a low-pass: one pulse of a buzzer. */
@@ -86,6 +100,7 @@ function hold(freq: number, dur: number, type: OscillatorType, vol: number, dela
   o.connect(f).connect(g).connect(a.destination);
   o.start(t);
   o.stop(t + dur + 0.05);
+  ringFor(delay + dur);
 }
 
 function noise(dur: number, vol = 0.25, from = 3000, to = 600) {
@@ -106,28 +121,30 @@ function noise(dur: number, vol = 0.25, from = 3000, to = 600) {
   g.gain.value = vol;
   src.connect(f).connect(g).connect(a.destination);
   src.start(t);
+  ringFor(dur * 0.7);
 }
 
 const PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5];
 
 export const sfx = {
-  /** Unlock audio on the first user gesture (mobile browsers require it). */
-  unlock: () => void ac(),
+  /** Unlock audio on a tap (phones require one). Not while a word is being said: waking the
+   *  sound then could cut the word off. */
+  unlock: () => void (speaking() || ac()),
   swish: () => noise(0.12, 0.08, 4000, 1500),
   slice: (combo = 1) => {
     noise(0.18, 0.3, 5000, 800);
     tone(PENTA[Math.min(combo - 1, PENTA.length - 1)], 0.35, "triangle", 0.18, 0.02);
   },
-  /** "Bu-buu": a soft buzzer in two pulses. Pitched so a phone speaker plays its buzz, not just a low hum. */
+  /** "Bu-bu": a soft buzzer in two short pulses, pitched so a phone speaker plays its buzz. */
   wrong: () => {
-    hold(220, 0.12, "square", 0.3);
-    hold(220, 0.3, "square", 0.3, 0.17);
+    hold(220, 0.1, "square", 0.3);
+    hold(220, 0.18, "square", 0.3, 0.14);
   },
-  tap: () => tone(700, 0.06, "triangle", 0.08),
+  tap: () => void (speaking() || tone(700, 0.06, "triangle", 0.08)),
   /** "Ding-ding!": two bright notes going up, loud enough to hear through a phone speaker. */
   correct: () => {
-    tone(880, 0.4, "triangle", 0.42);
-    tone(1318.5, 0.65, "triangle", 0.38, 0.09);
+    tone(880, 0.22, "triangle", 0.5);
+    tone(1318.5, 0.32, "triangle", 0.45, 0.07);
   },
   forge: () => {
     tone(523.25, 0.15, "triangle", 0.15);

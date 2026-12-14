@@ -89,8 +89,9 @@ export default function Match({ session, onDone, onQuit }: GameProps) {
     if (matched.has(c.pair) || wrong.length) return;
     if (!sel || sel.side === c.side) {
       setSel(sel && sel.pair === c.pair && sel.side === c.side ? null : c);
+      // An English card's sound is its word; other taps click.
       if (c.side === "en" && !(sel && sel.pair === c.pair)) speak(pairOf(c.pair).item.text);
-      sfx.tap();
+      else sfx.tap();
       haptic.tap();
       return;
     }
@@ -108,9 +109,9 @@ export default function Match({ session, onDone, onQuit }: GameProps) {
       setMatched(new Set([...matched, p.id]));
       setSel(null);
       setNote({ text: `${p.item.text} = ${p.item.ja}`, good: true });
-      speak(p.item.text);
       sfx.correct();
       haptic.good();
+      speak(p.item.text); // after the chime
     } else {
       const en = sel.side === "en" ? pairOf(sel.pair) : pairOf(c.pair);
       missed.current.add(en.id);

@@ -81,7 +81,6 @@ export default function Stack({ session, onDone, onQuit }: GameProps) {
     (c: number) => {
       const ok = q.options[c] === q.answer;
       const st = stats.current;
-      speak(q.say);
       if (ok) {
         st.combo++;
         st.maxCombo = Math.max(st.maxCombo, st.combo);
@@ -93,6 +92,7 @@ export default function Stack({ session, onDone, onQuit }: GameProps) {
         if (!(q.key in st.results)) st.results[q.key] = true;
         sfx.correct();
         haptic.good();
+        speak(q.say); // after the chime
         setPhase("good");
         // Reward: clear a stone from the tallest column.
         const cur = stonesRef.current;
@@ -106,6 +106,7 @@ export default function Stack({ session, onDone, onQuit }: GameProps) {
         st.results[q.key] = false;
         sfx.wrong();
         haptic.bad();
+        speak(q.say); // after the buzzer
         const next = stonesRef.current.map((s, i) => (i === c ? [...s, q.stone] : s));
         setStones(next);
         setPhase(next[c].length >= MAX_STONES ? "over" : "bad");

@@ -1,5 +1,6 @@
 // English pronunciation with the phone's built-in voices (Web Speech API), and optional
 // speech recognition for the "Say it" practice where the browser supports it.
+import { quietIn } from "./audio";
 import { getProgress } from "./store";
 
 let cache: { lang: string; voice: SpeechSynthesisVoice | null } | null = null;
@@ -42,25 +43,40 @@ export function primeSpeech() {
   }
 }
 
+let waiting = 0;
+
 /** Say several things one after another ("light … right"). */
 export function speakAll(texts: string[], force = false, rate?: number) {
   const { voice, voiceRate, accent } = getProgress().settings;
   const list = texts.map((x) => x.replace(/[{}[\]]/g, "").trim()).filter(Boolean);
   if ((!voice && !force) || !list.length || !canSpeak()) return;
+  const say = () => {
+    try {
+      const lang = accent === "uk" ? "en-GB" : "en-US";
+      const v = voiceFor(lang);
+      for (const text of list) {
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = lang;
+        u.rate = rate ?? voiceRate;
+        if (v) u.voice = v;
+        speechSynthesis.speak(u);
+      }
+    } catch {
+      /* no speech support */
+    }
+  };
   try {
     speechSynthesis.cancel();
-    const lang = accent === "uk" ? "en-GB" : "en-US";
-    const v = voiceFor(lang);
-    for (const text of list) {
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = lang;
-      u.rate = rate ?? voiceRate;
-      if (v) u.voice = v;
-      speechSynthesis.speak(u);
-    }
   } catch {
     /* no speech support */
   }
+  // The newest request wins, as with cancel() above.
+  clearTimeout(waiting);
+  // After an answer sound, the word comes once the sound has finished: on an iPhone speech
+  // ducks or cuts off any sound under it. (A tap's click is too short to wait for.)
+  const wait = quietIn();
+  if (wait >= 100) waiting = setTimeout(say, wait) as unknown as number;
+  else say();
 }
 
 // --- Speech recognition ("Say it") ----------------------------------------------------
