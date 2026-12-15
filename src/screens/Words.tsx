@@ -4,10 +4,11 @@ import { useT } from "../lib/i18n";
 import { glow, status, type Status } from "../lib/memory";
 import { MIN_WORDS, mySession } from "../lib/session";
 import { sourceOf } from "../lib/sources";
+import { meter } from "../lib/srs";
 import { addDeck, getProgress, MAIN_DECK, removeDeck, updateDeck, useProgress } from "../lib/store";
 import { deckName } from "../lib/words";
 import GamePicker from "../components/GamePicker";
-import { Button, Chip, GlowDot, Icon, Section, Sheet, onEnter } from "../components/ui";
+import { Button, Chip, GlowDot, Icon, Meter, Section, Sheet, onEnter } from "../components/ui";
 import { INPUT } from "../components/WordSheet";
 
 type Filter = "all" | Status;
@@ -100,9 +101,9 @@ export default function Words() {
             {(
               [
                 ["all", t("すべて", "All")],
-                ["fading", t("消えかけ", "Fading")],
+                ["fading", t("復習", "To check")],
                 ["new", t("新しい", "New")],
-                ["glowing", t("光っている", "Glowing")],
+                ["glowing", t("お休み中", "Resting")],
               ] as [Filter, string][]
             ).map(([f, label]) => (
               <Chip key={f} on={filter === f} onClick={() => setFilter(f)} className="py-1.5 text-[13px]">
@@ -139,6 +140,7 @@ export default function Words() {
                   </span>
                   {w.mine?.length ? <span className="text-xs text-fire">✍️{w.mine.length}</span> : null}
                   {src && <span className="text-base">{src.emoji}</span>}
+                  <Meter value={meter(p.srs[k], now)} label={t("記憶メーター", "Memory meter")} className="w-14 shrink-0" />
                 </button>
               );
             })}

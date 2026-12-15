@@ -29,8 +29,11 @@ Important:
 
 **Remembering**
 
-- Every word is a firefly that glows brighter as he remembers it (spaced repetition, boxes 0–7) and fades when it's due for review.
-- Today screen: words that are fading, a word of the day, a daily goal, and a 🔥 streak.
+- Every word has a memory meter. A new word shows up in his games; get it right and the meter fills, so the word rests and stays out of the games. The meter drains, and when it reaches its line the word comes back for a check. Each check he passes makes the next rest longer: **3 days → 2 weeks → 1 month → 3 months → 6 months**. A mistake brings the word back into the games until he gets it right, and its rests start again from 3 days.
+- Words come back on a day, not at a clock time (a new day starts at 4 am), so a word due on Friday is waiting whenever he plays that Friday.
+- "My words" games play only the words whose turn it is (missed, back for a check, then new ones). With none waiting, he can still practise resting words: right answers there don't change their rests, and a missed one comes back.
+- A word's panel shows its meter, when it comes back, and the rests it has earned; each row in My words has a small meter too.
+- Today screen: how many words are resting, back for a check or new, a word of the day, a daily goal, and a 🔥 streak.
 - Stats: words at each memory stage, plus answers per day this week.
 
 **Games** (play them on his words, a deck, or a built-in level)

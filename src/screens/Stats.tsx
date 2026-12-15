@@ -28,18 +28,18 @@ export default function Stats() {
   // Memory buckets in order of strength.
   const buckets: [string, number][] = [
     [t("新しい", "New"), 0],
-    [t("消えかけ", "Fading"), 0],
-    [t("覚え始め（1〜2）", "Learning (1–2)"), 0],
-    [t("覚えた（3〜5）", "Remembered (3–5)"), 0],
-    [t("完璧（6〜7）", "Mastered (6–7)"), 0],
+    [t("復習", "To check"), 0],
+    [t("覚え始め（3日お休み）", "Learning (resting 3 days)"), 0],
+    [t("覚えた（2週間〜1か月）", "Remembered (2 weeks–1 month)"), 0],
+    [t("完璧（3か月〜）", "Mastered (3 months+)"), 0],
   ];
   for (const k of words) {
     const r = p.srs[k];
     const st = status(r, now);
     if (st === "new") buckets[0][1]++;
     else if (st === "fading") buckets[1][1]++;
-    else if (r.box <= 2) buckets[2][1]++;
-    else if (r.box <= 5) buckets[3][1]++;
+    else if (r.box <= 1) buckets[2][1]++;
+    else if (r.box <= 3) buckets[3][1]++;
     else buckets[4][1]++;
   }
 

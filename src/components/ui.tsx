@@ -3,6 +3,7 @@ import { sfx } from "../lib/audio";
 import { haptic } from "../lib/haptics";
 import { canSpeak, speak } from "../lib/speech";
 import { useT } from "../lib/i18n";
+import { LINE } from "../lib/srs";
 import { parseMarked } from "../lib/text";
 
 // --- Icons -------------------------------------------------------------------
@@ -503,6 +504,17 @@ export function Ring({ value, size = 112, stroke = 10, children }: { value: numb
 }
 
 /** A word's firefly: brightness = memory strength (0..1). */
+/** A word's meter: how full it is, with a tick at the line where the word comes back into the games. */
+export function Meter({ value, label, className = "" }: { value: number; label: string; className?: string }) {
+  const v = Math.max(0, Math.min(1, value));
+  return (
+    <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(v * 100)} className={`relative h-2 rounded-full bg-white/8 ${className}`}>
+      <div className={`h-full rounded-full transition-[width] duration-500 ${v <= LINE ? "bg-amber/70" : "grad-fire"}`} style={{ width: `${v * 100}%` }} />
+      <span className="absolute -top-[3px] -bottom-[3px] w-[2px] -translate-x-1/2 rounded-full bg-white/55" style={{ left: `${LINE * 100}%` }} />
+    </div>
+  );
+}
+
 export function GlowDot({ glow, className = "" }: { glow: number; className?: string }) {
   return <span className={`glow-dot inline-block shrink-0 ${className}`} style={{ "--g": glow.toFixed(2) } as CSSProperties} aria-hidden="true" />;
 }

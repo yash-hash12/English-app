@@ -21,7 +21,7 @@ const hasExample = (i: Item) => i.ex.some((e) => parseMarked(e.en));
 function buildQuestions(s: Session): Q[] {
   const items = shuffle(s.items.filter(hasExample));
   // Few of this round's words have examples? Borrow other words that do.
-  for (const i of shuffle(s.pool.filter(hasExample))) {
+  for (const i of (s.fill ?? shuffle(s.pool)).filter(hasExample)) {
     if (items.length >= 6) break;
     if (!items.some((x) => x.id === i.id)) items.push(i);
   }

@@ -8,10 +8,12 @@ import { hasJapanese } from "../lib/dict";
 import { haptic } from "../lib/haptics";
 import { useT } from "../lib/i18n";
 import { glow } from "../lib/memory";
+import { REST_DAYS } from "../lib/srs";
 import type { Session } from "../lib/session";
 import { trapSet } from "../lib/special";
 import { todayLog } from "../lib/stats";
 import { MAIN_DECK, addWords, useProgress, wordKey } from "../lib/store";
+import { restText } from "../lib/words";
 import Confetti from "../components/Confetti";
 import { Bar, Button, GlowDot, Icon, SpeakButton } from "../components/ui";
 import type { GameRoute } from "./GameHost";
@@ -92,6 +94,11 @@ export default function Results({
               </span>
             ))}
           </div>
+          {session?.practice && (
+            <p className="mx-auto mt-3 max-w-xs text-xs leading-relaxed text-mute">
+              {t("練習ラウンド：お休み中の単語は、正解してもメーターは変わりません。", "Practice round: right answers leave resting words' meters as they are.")}
+            </p>
+          )}
           {!stars && (
             <p className="mx-auto mt-3 max-w-xs text-sm leading-relaxed text-mute">
               {t("間違えた単語は下で確認できます。間違えるほど覚えやすくなります！", "Check the ones you missed below. Every mistake makes the next try easier!")}
@@ -149,7 +156,11 @@ export default function Results({
                       <span className="block truncate font-extrabold">{text}</span>
                       <span className="jp block truncate text-xs text-mute">{inf?.ja ?? mine?.ja}</span>
                     </button>
-                    {relit.has(k) && <span className="shrink-0 rounded-full bg-fire/15 px-2 py-0.5 text-[11px] font-black text-fire">{relit.get(k) === "lit" ? t("点灯 ✨", "lit ✨") : t("復活 ✨", "relit ✨")}</span>}
+                    {relit.has(k) && mine && (p.srs[k]?.box ?? 0) > 0 && (
+                      <span className="shrink-0 rounded-full bg-fire/15 px-2 py-0.5 text-[11px] font-black text-fire">
+                        ✨ {t(`${restText(REST_DAYS[p.srs[k].box], t)}お休み`, `rests ${restText(REST_DAYS[p.srs[k].box], t)}`)}
+                      </span>
+                    )}
                     {say && <SpeakButton text={say} className="h-9 w-9" />}
                     {mine ? (
                       <GlowDot glow={glow(p.srs[k])} className="mx-2" />

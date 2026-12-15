@@ -34,10 +34,11 @@ export function buildBoards(s: Session): Pair[][] {
     const bd = boards.find((b) => fits(b, item));
     if (bd) put(bd, item);
   }
-  // Too few words, or too many sharing a meaning? Top each board up to 4 pairs from the pool.
+  // Too few words, or too many sharing a meaning? Top each board up to 4 pairs (from the
+  // round's spare words if it has them, else from the pool).
   for (const bd of boards) {
     if (!bd.length) continue;
-    for (const item of shuffle(s.pool)) {
+    for (const item of s.fill ?? shuffle(s.pool)) {
       if (bd.length >= 4) break;
       if (!used.has(item.id) && fits(bd, item)) put(bd, item);
     }

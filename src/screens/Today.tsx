@@ -3,14 +3,14 @@ import { DECK_GAMES, useApp } from "../context";
 import type { Entry } from "../lib/dict";
 import { useT } from "../lib/i18n";
 import { loadLists, loadStage, wordOfTheDay } from "../lib/lists";
-import { counts, glow, memoryHealth, needsPractice, useItCandidates } from "../lib/memory";
+import { counts, glow, memoryHealth, needsPractice, nextBack, useItCandidates } from "../lib/memory";
 import { isStandalone } from "../lib/pwa";
 import { pick } from "../lib/random";
 import { MIN_WORDS, mySession, type DeckGame } from "../lib/session";
 import { canSpeak } from "../lib/speech";
 import { todayLog } from "../lib/stats";
 import { addWords, dayKey, getProgress, liveStreak, saveProblem, setFlags, useProgress, wordKey } from "../lib/store";
-import { wordFromEntry } from "../lib/words";
+import { backWhen, wordFromEntry } from "../lib/words";
 import { GameCard } from "../components/GamePicker";
 import InstallGuide from "../components/InstallGuide";
 import SpecialSets from "../components/SpecialSets";
@@ -38,6 +38,7 @@ export default function Today() {
   const goal = p.settings.dailyGoal;
   const canPlay = keys.length >= MIN_WORDS;
   const useIt = useItCandidates(p)[0];
+  const back = needs.length ? null : nextBack(p, now);
   const day = dayKey(now);
   const [hello, helloEn] = greeting();
 
@@ -150,18 +151,34 @@ export default function Today() {
               <div className="-mt-0.5 text-[10px] font-extrabold tracking-[0.18em] text-mute uppercase">{t("記憶", "memory")}</div>
             </Ring>
             <div className="flex flex-1 flex-col gap-2 text-sm">
-              <Stat dot="bg-fire shadow-[0_0_10px_#d7f75b]" label={t("光っている", "Glowing")} n={c.glowing} />
-              <Stat dot="bg-amber/70 shadow-[0_0_8px_#ffc857]" label={t("消えかけ", "Fading")} n={c.fading} />
+              <Stat dot="bg-fire shadow-[0_0_10px_#d7f75b]" label={t("お休み中", "Resting")} n={c.glowing} />
+              <Stat dot="bg-amber/70 shadow-[0_0_8px_#ffc857]" label={t("復習", "To check")} n={c.fading} />
               <Stat dot="bg-white/25" label={t("新しい", "New")} n={c.new} />
             </div>
           </div>
-          {canPlay ? (
+          {canPlay && needs.length > 0 ? (
             <Button className="relative mt-5 w-full text-lg" onClick={() => play(pick(playable))}>
               <span className="inline-flex items-center gap-2">
                 {Icon.play}
-                {needs.length ? t(`${Math.min(needs.length, 10)}語を光らせる`, `Light up ${Math.min(needs.length, 10)} words`) : t("自分の単語で遊ぶ", "Play with my words")}
+                {t(`${Math.min(needs.length, 10)}語を光らせる`, `Light up ${Math.min(needs.length, 10)} words`)}
               </span>
             </Button>
+          ) : canPlay ? (
+            <div className="relative mt-5">
+              <div className="rounded-2xl bg-mint/10 px-4 py-3 ring-1 ring-mint/25">
+                <div className="font-extrabold text-mint">✓ {t("今は練習する単語がありません", "Nothing to practise right now")}</div>
+                <div className="mt-0.5 text-xs leading-relaxed text-white/80">
+                  {back
+                    ? t(`次に戻ってくるのは「${p.words[back.key].text}」（${backWhen(back.due, now, t)}）`, `Next back: "${p.words[back.key].text}" (${backWhen(back.due, now, t)})`)
+                    : t("新しい単語を追加すると、すぐ練習できます", "Add new words to practise them right away")}
+                </div>
+              </div>
+              <Button variant="ghost" className="mt-3 w-full" onClick={() => play(pick(playable))}>
+                <span className="inline-flex items-center gap-2">
+                  {Icon.play} {t("お休み中の単語で練習する", "Practise resting words")}
+                </span>
+              </Button>
+            </div>
           ) : (
             <Button className="relative mt-5 w-full" onClick={() => go({ name: "add" })}>
               {t(`あと${MIN_WORDS - keys.length}語追加すると遊べます`, `Add ${MIN_WORDS - keys.length} more to start playing`)}
@@ -228,7 +245,7 @@ export default function Today() {
       {/* Fading words */}
       {needs.length > 0 && (
         <Section
-          title={c.fading ? t("消えかけている単語", "Fading words") : t("まだ練習していない単語", "New words")}
+          title={c.fading ? t("復習する単語", "Words to check") : t("まだ練習していない単語", "New words")}
           right={
             <button onClick={() => go({ name: "tab", tab: "words" })} className="text-xs font-bold text-mute">
               {t("すべて見る →", "See all →")}
@@ -261,6 +278,13 @@ export default function Today() {
           ))}
         </div>
         {!canPlay && <p className="mt-3 text-center text-xs text-mute">{t(`${MIN_WORDS}語以上でゲームが遊べます。リストのレベルならすぐ遊べます。`, `Add ${MIN_WORDS}+ words to unlock, or play any level in Lists.`)}</p>}
+        {canPlay && (
+          <p className="mt-3 text-center text-xs leading-relaxed text-mute">
+            {needs.length
+              ? t("復習する単語と新しい単語だけが出てきます。お休み中の単語は出てきません。", "Only words to check and new words come up. Resting words stay out.")
+              : t("今はお休み中の単語で練習します。正解してもメーターは変わらず、間違えた単語だけがまた出てくるようになります。", "For now you practise resting words. Right answers leave their meters as they are; a missed word comes back.")}
+          </p>
+        )}
       </Section>
 
       <Section title={t("特別トレーニング", "Special training")}>

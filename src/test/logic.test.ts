@@ -4,9 +4,9 @@ import { exportBackup, mergeBackup, parseBackup } from "../lib/backup";
 import { buildIndex, lemmaOf, search } from "../lib/dict";
 import { chunks, letterTiles, meaningChoices, overlaps, soundsLike, textChoices } from "../lib/questions";
 import { seeded } from "../lib/random";
-import { LEVEL_SIZE, gameJa, levelsOf, type Item, type Session } from "../lib/session";
-import { memoryHealth } from "../lib/memory";
-import { INTERVALS, MAX_BOX, grade } from "../lib/srs";
+import { LEVEL_SIZE, gameJa, levelsOf, mySession, type Item, type Session } from "../lib/session";
+import { memoryHealth, needsPractice, nextBack, status } from "../lib/memory";
+import { DAY_START_HOUR, LINE, MAX_BOX, REST_DAYS, fromOldPlan, grade, meter, type SrsRecord } from "../lib/srs";
 import { addWords, defaultProgress, getProgress, normJa, recordGame, updateWord, wordKey } from "../lib/store";
 import { markWord, parseMarked } from "../lib/text";
 import { segsOf } from "../games/Spell";
@@ -21,43 +21,133 @@ import { refreshedExamples } from "../lib/words";
 const raw = JSON.parse(readFileSync(new URL("../../public/data/index.json", import.meta.url), "utf8"));
 const idx = buildIndex(raw);
 
-describe("memory (spaced repetition)", () => {
-  it("climbs a box when right and due, drops to box 1 when wrong", () => {
-    const now = 1_000_000;
-    const a = grade(undefined, true, now);
-    expect(a.box).toBe(1);
-    expect(a.due).toBe(now + INTERVALS[1]);
-    const crammed = grade(a, true, now + 1000); // not due yet: no climb, and the date stays
-    expect(crammed.box).toBe(1);
-    expect(crammed.due).toBe(a.due);
-    expect(crammed.right).toBe(2);
-    const b = grade(a, true, a.due);
-    expect(b.box).toBe(2);
-    const c = grade(b, false, b.due);
-    expect(c.box).toBe(1);
-    expect(c.wrong).toBe(1);
+// Local times in December 2026: the plan counts days on the phone's clock.
+const at = (day: number, hour = 12) => new Date(2026, 11, day, hour).getTime();
+const dayStart = (day: number) => new Date(2026, 11, day, DAY_START_HOUR).getTime();
+
+describe("memory meter", () => {
+  it("rests a right word 3 days, then 2 weeks, 1 month, 3 months and 6 months", () => {
+    expect(REST_DAYS.slice(1)).toEqual([3, 14, 30, 90, 180]);
+    let r = grade(undefined, true, at(1, 21)); // right at 9 pm on the 1st
+    expect(r.box).toBe(1);
+    expect(r.due).toBe(dayStart(4)); // back on the 4th, whatever time he plays
+    expect(status(r, at(3, 23))).toBe("glowing");
+    expect(status(r, at(4, 8))).toBe("fading");
+    r = grade(r, true, at(4, 20));
+    expect([r.box, r.due]).toEqual([2, dayStart(18)]);
+    r = grade(r, true, at(19, 7)); // a day late is fine
+    expect([r.box, r.due]).toEqual([3, new Date(2027, 0, 18, DAY_START_HOUR).getTime()]);
   });
-  it("a word that comes up in every game still climbs, on schedule", () => {
-    // Always right, played every day: early answers mustn't keep pushing its review back.
-    const DAY = 86400_000;
-    let r = grade(undefined, true, 0);
-    const level: Record<number, number> = {};
-    for (let day = 1; day <= 120; day++) {
-      r = grade(r, true, day * DAY);
-      level[day] = r.box;
+  it("leaves a resting word alone when it turns up anyway, and brings a missed one back until it's right", () => {
+    const a = grade(undefined, true, at(1));
+    const early = grade(a, true, at(2));
+    expect([early.box, early.due, early.right]).toEqual([a.box, a.due, 2]);
+    const missed = grade(a, false, at(2));
+    expect([missed.box, missed.wrong]).toEqual([0, 1]);
+    expect(status(missed, at(2))).toBe("fading"); // in the next game, not "new"
+    expect(meter(missed, at(2))).toBe(0);
+    const again = grade(missed, true, at(2, 13));
+    expect([again.box, again.due]).toEqual([1, dayStart(5)]); // rests start again from 3 days
+  });
+  it("counts a round after midnight as the day before", () => {
+    const r = grade(undefined, true, at(5, 1)); // 1 am on the 5th is still the 4th
+    expect(r.due).toBe(dayStart(7));
+  });
+  it("fills the meter on a right answer and drains it to the line on the day the word comes back", () => {
+    const r = grade(undefined, true, at(1, 4));
+    expect(meter(undefined, at(1))).toBe(0);
+    expect(meter(r, at(1, 4))).toBe(1);
+    expect(meter(r, r.due)).toBeCloseTo(LINE);
+    const half = meter(r, (r.last! + r.due) / 2);
+    expect(half).toBeGreaterThan(LINE);
+    expect(half).toBeLessThan(1);
+    expect(meter(r, r.due + 86400_000)).toBeLessThan(LINE);
+    expect(meter(r, r.due + 30 * 86400_000)).toBe(0);
+  });
+  it("checks a word he always knows on days 3, 17, 47, 137 and 317, however often he plays", () => {
+    for (const every of [1, 2, 3]) {
+      let r: SrsRecord | undefined;
+      const checks: number[] = [];
+      for (let day = 1; day <= 400; day += every) {
+        const before = r?.due;
+        r = grade(r, true, at(day, 20));
+        if (r.due !== before) checks.push(day - 1); // a check (or the first answer) set a new rest
+      }
+      if (every === 1) expect(checks).toEqual([0, 3, 17, 47, 137, 317]);
+      else for (const [i, d] of [0, 3, 17, 47, 137, 317].entries()) expect(checks[i] - d).toBeLessThan(every);
     }
-    expect(level[7]).toBe(4); // reviewed after 4 h, 1 day, 3 days: now every week
-    expect(level[30]).toBe(6); // every month
-    expect(level[120]).toBe(MAX_BOX); // every 3 months
   });
-  it("scores memory 0% for words never practised and 100% for fully learned ones", () => {
-    const now = 1_000_000;
+  it("scores memory as the average meter: 0% for words never practised", () => {
+    const now = at(1);
     const words = { cat: { text: "cat", ja: "猫", deck: "main", added: 1 }, dog: { text: "dog", ja: "犬", deck: "main", added: 2 } };
     const fresh = { ...defaultProgress(), words };
     expect(memoryHealth(fresh, now)).toBe(0);
-    const learned = { box: MAX_BOX, due: now + 1000, right: 9, wrong: 0 };
+    const learned = grade(undefined, true, now);
     expect(memoryHealth({ ...fresh, srs: { cat: learned, dog: learned } }, now)).toBe(1);
     expect(memoryHealth({ ...fresh, srs: { cat: learned } }, now)).toBe(0.5);
+  });
+  it("moves words from the old plan without bringing any forward", () => {
+    const now = at(10);
+    const H = 3600_000;
+    const old = (box: number, due: number): SrsRecord => ({ box, due, right: 3, wrong: 1 });
+    expect(fromOldPlan(old(0, 0), now)).toMatchObject({ box: 0, right: 3, wrong: 1 });
+    expect(fromOldPlan(old(1, now + 2 * H), now).box).toBe(0); // right a few hours ago, or missed: check again
+    const day = fromOldPlan(old(2, now + 6 * H), now); // 1-day rest began 18 h ago
+    expect(day.box).toBe(1);
+    expect(day.due).toBe(dayStart(12)); // 3 days from the 9th
+    const week = fromOldPlan(old(4, now + 3 * 24 * H), now);
+    expect(week.box).toBe(2);
+    expect(week.due).toBeGreaterThan(now + 3 * 24 * H);
+    const overdue = fromOldPlan(old(6, now - 5 * 24 * H), now);
+    expect(overdue.box).toBe(3);
+    expect(overdue.due).toBe(now - 5 * 24 * H); // was due: still is
+    expect(fromOldPlan(old(7, now + 24 * H), now).box).toBe(4);
+    // Saves from before the meter are moved once; newer ones are left alone.
+    const moved = normalize({ words: {}, srs: { cat: old(2, now + 6 * H) } }, now);
+    expect(moved.plan).toBe(2);
+    expect(moved.srs.cat.box).toBe(1);
+    expect(normalize(moved, now).srs.cat).toEqual(moved.srs.cat);
+  });
+});
+
+describe("my words rounds", () => {
+  const now = at(10);
+  const word = (text: string, added: number) => ({ text, ja: text, deck: "main", added });
+  const names = ["cat", "dog", "bird", "fish", "horse", "sheep", "cow"];
+  const words = Object.fromEntries(names.map((w, i) => [w, word(w, i)]));
+  const right = (day: number) => grade(undefined, true, at(day));
+  const srs: Record<string, SrsRecord> = {
+    cat: right(9), // resting, meter nearly full
+    dog: right(8), // resting, back on the 11th
+    bird: right(5), // back on the 8th: due
+    fish: grade(right(9), false, at(9, 18)), // missed last night
+    horse: right(2), // due since the 5th
+  }; // sheep, cow: new
+  const p = { ...defaultProgress(), words, srs };
+  it("play only the words whose turn it is: missed and due first, then new", () => {
+    expect(needsPractice(p, now)).toEqual(["fish", "horse", "bird", "sheep", "cow"]);
+    const s = mySession(idx, p, {}, seeded(1), now);
+    expect(s.practice).toBe(false);
+    expect(s.items.map((i) => i.id)).toEqual(["fish", "horse", "bird", "sheep", "cow"]);
+    expect(s.fill!.map((i) => i.id)).toEqual(["dog", "cat"]); // nearest to coming back first
+    expect(nextBack(p, now)).toEqual({ key: "dog", due: dayStart(11) });
+  });
+  it("practise resting words, lowest meter first, when none are waiting", () => {
+    const rested = { ...p, srs: Object.fromEntries(names.map((w, i) => [w, right(9 - (i % 2))])) };
+    expect(needsPractice(rested, now)).toEqual([]);
+    const s = mySession(idx, rested, {}, seeded(1), now);
+    expect(s.practice).toBe(true);
+    expect(s.items.length).toBe(names.length);
+    const meters = s.items.map((i) => meter(rested.srs[i.id], now));
+    expect([...meters].sort((a, b) => a - b)).toEqual(meters);
+  });
+  it("borrow Match pairs from the words nearest to coming back", () => {
+    const one = { ...p, srs: { ...srs, fish: right(9), horse: right(9), bird: right(9), sheep: right(9), cow: right(4) } };
+    const s = mySession(idx, one, {}, seeded(1), now);
+    expect(s.items.map((i) => i.id)).toEqual(["cow"]);
+    const boards = buildBoards(s);
+    expect(boards.length).toBe(1);
+    expect(boards[0].map((x) => x.item.id).sort()).toEqual(["cow", "dog", ...s.fill!.slice(1, 3).map((i) => i.id)].sort());
   });
 });
 

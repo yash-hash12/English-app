@@ -3,6 +3,7 @@
 import type { Entry, Index } from "./dict";
 import { needsPractice } from "./memory";
 import { shuffle, type Rng } from "./random";
+import { meter } from "./srs";
 import type { MyWord, Progress } from "./store";
 import { markWord } from "./text";
 
@@ -32,6 +33,10 @@ export interface Session {
   title: string;
   items: Item[];
   pool: Item[];
+  /** Words a game may borrow when the round is too short for it (Match, Gap), best first. Unset: any from the pool. */
+  fill?: Item[];
+  /** A round of Andy's words with none of them due: practice that leaves every meter as it is. */
+  practice?: boolean;
   difficulty: number; // 0 (gentle) .. 3 (fast)
   idx: Index;
   progress: Progress;
@@ -75,22 +80,34 @@ export function itemFromEntry(key: string, e: Entry): Item {
 export const MIN_WORDS = 3;
 const FOCUS = 10;
 
-/** A round with Andy's own words: fading first, then new, then the weakest, then the rest. */
-export function mySession(idx: Index, p: Progress, opts: { only?: string[]; deck?: string; title?: string } = {}, rng: Rng = Math.random): Session {
+/**
+ * A round with Andy's own words: only the ones whose turn it is (missed or back for a check,
+ * then new ones), up to 10. Resting words stay out. With none waiting it's a practice round
+ * over all his words, lowest meter first, where right answers change nothing.
+ * A game that needs more words than that borrows from `fill`: the words nearest to coming
+ * back first, so the ones he has only just got right stay out of sight.
+ */
+export function mySession(idx: Index, p: Progress, opts: { deck?: string; title?: string } = {}, rng: Rng = Math.random, now = Date.now()): Session {
   const keys = Object.keys(p.words).filter((k) => !opts.deck || p.words[k].deck === opts.deck);
-  const urgent = (opts.only ?? needsPractice(p, Date.now(), opts.deck)).filter((k) => keys.includes(k));
-  const rest = shuffle(
-    keys.filter((k) => !urgent.includes(k)),
+  const turn = needsPractice(p, now, opts.deck);
+  const waiting = new Set(turn);
+  const others = shuffle(
+    keys.filter((k) => !waiting.has(k)),
     rng,
-  ).sort((a, b) => (p.srs[a]?.box ?? 0) - (p.srs[b]?.box ?? 0));
-  const focus = [...urgent, ...(opts.only ? [] : rest)].slice(0, FOCUS);
+  ).sort((a, b) => meter(p.srs[a], now) - meter(p.srs[b], now));
+  const practice = !turn.length;
+  const focus = (practice ? others : turn).slice(0, FOCUS);
   const all = keys.map((k) => itemFromWord(k, p.words[k], idx));
+  const byKey = new Map(all.map((i) => [i.id, i]));
+  const inRound = new Set(focus);
   return {
     mode: "my",
     key: "",
     title: opts.title ?? "",
-    items: focus.map((k) => all.find((i) => i.id === k)!),
+    items: focus.map((k) => byKey.get(k)!),
     pool: all,
+    fill: [...turn, ...others].filter((k) => !inRound.has(k)).map((k) => byKey.get(k)!),
+    practice,
     difficulty: Math.min(2, Math.floor(keys.length / 40)),
     idx,
     progress: p,

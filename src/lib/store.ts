@@ -1,7 +1,7 @@
 // Everything Andy owns, saved on his phone (localStorage): his words and decks, each
 // word's memory, level stars, daily activity, streak and settings. Nothing leaves the phone.
 import { useSyncExternalStore } from "react";
-import { grade, type SrsRecord } from "./srs";
+import { fromOldPlan, grade, type SrsRecord } from "./srs";
 
 export type Lang = "ja" | "en";
 
@@ -52,6 +52,7 @@ export interface Progress {
   words: Record<string, MyWord>; // key: lower-case text
   decks: Deck[];
   srs: Record<string, SrsRecord>;
+  plan: number; // which memory plan the srs records follow (PLAN; older saves have none)
   stars: Record<string, number>; // "s1-3:slice" -> best stars
   best: Record<string, number>;
   xp: number;
@@ -64,6 +65,8 @@ export interface Progress {
 }
 
 const KEY = "oboe-andy:v1";
+/** 2: the meter (3 days, 2 weeks, 1 month…). Saves without it follow the old 7-box plan. */
+export const PLAN = 2;
 export const MAIN_DECK = "main";
 
 export const defaultSettings = (): Settings => ({
@@ -83,6 +86,7 @@ export const defaultProgress = (): Progress => ({
   words: {},
   decks: [{ id: MAIN_DECK, name: "", emoji: "📗" }],
   srs: {},
+  plan: PLAN,
   stars: {},
   best: {},
   xp: 0,
@@ -106,8 +110,15 @@ function movedSets(m: Record<string, number> | undefined): Record<string, number
   return out;
 }
 
+/** Memory records from a save made before the meter, moved to the new plan. */
+function onNewPlan(srs: Record<string, SrsRecord>, now: number): Record<string, SrsRecord> {
+  const out: Record<string, SrsRecord> = {};
+  for (const [k, r] of Object.entries(srs)) if (r && typeof r === "object" && typeof r.box === "number") out[k] = fromOldPlan(r, now);
+  return out;
+}
+
 /** Fill in fields missing from older saves or imported backups. */
-export function normalize(p: Partial<Progress>): Progress {
+export function normalize(p: Partial<Progress>, now = Date.now()): Progress {
   const d = defaultProgress();
   const decks = Array.isArray(p.decks) && p.decks.length ? p.decks : d.decks;
   if (!decks.some((x) => x.id === MAIN_DECK)) decks.unshift(d.decks[0]);
@@ -121,7 +132,8 @@ export function normalize(p: Partial<Progress>): Progress {
     ...p,
     words,
     decks,
-    srs: p.srs ?? {},
+    srs: (p.plan ?? 1) < PLAN ? onNewPlan(p.srs ?? {}, now) : (p.srs ?? {}),
+    plan: PLAN,
     stars: movedSets(p.stars),
     best: movedSets(p.best),
     streak: { ...d.streak, ...(p.streak ?? {}) },
@@ -137,7 +149,19 @@ function load(): Progress {
   let raw: string | null = null;
   try {
     raw = localStorage.getItem(KEY);
-    return raw ? normalize(JSON.parse(raw)) : defaultProgress();
+    if (!raw) return defaultProgress();
+    const saved = JSON.parse(raw);
+    const p = normalize(saved);
+    if ((saved?.plan ?? 1) < PLAN) {
+      // Moved to the meter: store the result so every load agrees, and keep the old save once.
+      try {
+        localStorage.setItem(KEY, JSON.stringify(p));
+        if (!localStorage.getItem(`${KEY}:plan1`)) localStorage.setItem(`${KEY}:plan1`, raw);
+      } catch {
+        /* saved with his next change */
+      }
+    }
+    return p;
   } catch {
     // Starting empty would overwrite his words on the next save. Keep a copy so they can be recovered.
     try {

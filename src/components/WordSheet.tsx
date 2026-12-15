@@ -3,13 +3,14 @@ import { useApp } from "../context";
 import { getEntry, type Entry } from "../lib/dict";
 import { useT } from "../lib/i18n";
 import { glow, status } from "../lib/memory";
+import type { SrsRecord } from "../lib/srs";
 import { SOURCES, sourceOf } from "../lib/sources";
-import { MAX_BOX } from "../lib/srs";
+import { MAX_BOX, REST_DAYS, meter } from "../lib/srs";
 import { getProgress, removeMySentence, removeWord, updateWord, useProgress } from "../lib/store";
 import { markWord } from "../lib/text";
-import { deckName, refreshedExamples, untilText } from "../lib/words";
+import { backText, deckName, refreshedExamples, restText } from "../lib/words";
 import CollocList from "./CollocList";
-import { Button, Chip, GlowDot, Icon, IconButton, Sentence, Sheet, SpeakButton, onEnter } from "./ui";
+import { Button, Chip, GlowDot, Icon, IconButton, Meter, Sentence, Sheet, SpeakButton, onEnter } from "./ui";
 
 /** Everything about one of Andy's words: meaning, memory, where he found it, his sentences. */
 export default function WordSheet({ k, onClose }: { k: string; onClose: () => void }) {
@@ -39,7 +40,6 @@ export default function WordSheet({ k, onClose }: { k: string; onClose: () => vo
   if (!w) return null;
   const now = Date.now();
   const rec = p.srs[k];
-  const st = status(rec, now);
   const src = sourceOf(w.source);
   const found = w.found ? (markWord(w.found, w.text, idx) ?? w.found) : null;
   const ipa = w.ipa || entry?.i;
@@ -65,27 +65,8 @@ export default function WordSheet({ k, onClose }: { k: string; onClose: () => vo
       <div className="jp mt-3 text-xl leading-snug font-bold">{w.ja}</div>
       {w.en && <div className="mt-1 text-[15px] leading-snug text-mute">{w.en}</div>}
 
-      {/* Memory */}
-      <div className="glass mt-4 flex items-center gap-3 rounded-2xl px-4 py-3">
-        <GlowDot glow={glow(rec, now)} className="h-3.5! w-3.5!" />
-        <div className="min-w-0 flex-1 text-sm">
-          <div className="font-extrabold">
-            {st === "new" ? t("まだ練習していない単語", "Not practised yet") : st === "fading" ? t("消えかけています", "Fading") : t("光っています", "Glowing")}
-          </div>
-          <div className="text-xs text-mute">
-            {st === "new"
-              ? t("ゲームで遊ぶと光ります", "Play a game to light it up")
-              : st === "fading"
-                ? t("遊ぶとまた光ります", "Play to make it glow again")
-                : t(`次の復習：${untilText(rec!.due - now, t)}`, `Next review ${untilText(rec!.due - now, t)}`)}
-          </div>
-        </div>
-        <div className="flex gap-1" aria-label={t(`記憶レベル ${rec?.box ?? 0}`, `Memory level ${rec?.box ?? 0}`)}>
-          {Array.from({ length: MAX_BOX }, (_, i) => (
-            <span key={i} className={`h-2 w-2 rounded-full ${i < (rec?.box ?? 0) ? "bg-fire shadow-[0_0_6px_rgba(215,247,91,0.7)]" : "bg-white/12"}`} />
-          ))}
-        </div>
-      </div>
+      {/* Memory meter */}
+      <MemoryCard k={k} now={now} />
 
       {/* Where he found it */}
       {(src || w.sourceNote || found) && (
@@ -289,6 +270,53 @@ export function Field({ label, children }: { label: string; children: React.Reac
     <div className="mt-4" role="group" aria-label={label}>
       <div className="mb-1.5 px-1 text-[13px] font-extrabold tracking-[0.1em] text-mute uppercase">{label}</div>
       {children}
+    </div>
+  );
+}
+
+/**
+ * The word's meter: full after a right answer, then it rests out of the games until it drains
+ * to the line. Below it, the rests it has earned so far: 3 days, 2 weeks, 1 month…
+ */
+function MemoryCard({ k, now }: { k: string; now: number }) {
+  const t = useT();
+  const rec: SrsRecord | undefined = useProgress().srs[k];
+  const st = status(rec, now);
+  const box = rec?.box ?? 0;
+  const next = restText(REST_DAYS[Math.min(MAX_BOX, box + 1)], t);
+  const title =
+    st === "glowing"
+      ? t(`お休み中（${restText(REST_DAYS[box], t)}）`, `Resting (${restText(REST_DAYS[box], t)})`)
+      : st === "new"
+        ? t("新しい単語", "New word")
+        : box === 0
+          ? t("もう一度練習", "Practise again")
+          : t("復習の時間", "Time for a check");
+  const sub =
+    st === "glowing" ? backText(rec!.due, now, t) : t(`次のゲームに出てきます。正解すると${next}お休み`, `It's in your next game. Get it right and it rests ${next}`);
+  return (
+    <div className="glass mt-4 rounded-2xl px-4 py-3.5">
+      <div className="flex items-center gap-3">
+        <GlowDot glow={glow(rec, now)} className="h-3.5! w-3.5!" />
+        <div className="min-w-0 flex-1 text-sm">
+          <div className="font-extrabold">{title}</div>
+          <div className="text-xs text-mute">{sub}</div>
+        </div>
+      </div>
+      <Meter value={meter(rec, now)} label={t("記憶メーター", "Memory meter")} className="mt-3" />
+      <div className="mt-3 flex flex-wrap items-center gap-x-1 gap-y-1 text-[11px] font-bold" aria-label={t(`お休みの長さ：${box}段階目`, `Rests earned: ${box} of ${MAX_BOX}`)}>
+        {REST_DAYS.slice(1).map((d, i) => {
+          const step = i + 1;
+          const on = step <= box;
+          const now_ = st === "glowing" && step === box;
+          return (
+            <span key={d} className="flex items-center gap-1">
+              {i > 0 && <span className={on ? "text-fire/60" : "text-white/20"}>›</span>}
+              <span className={`rounded-full px-1.5 py-0.5 ${now_ ? "bg-fire/20 text-fire ring-1 ring-fire/40" : on ? "text-fire" : "text-white/35"}`}>{restText(d, t)}</span>
+            </span>
+          );
+        })}
+      </div>
     </div>
   );
 }
